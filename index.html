@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCA Fee &amp; Penalty Calculator — ROC late fees, additional fees and challans</title>
+<meta name="description" content="Calculate ROC/MCA filing fees, Table B additional fees on late filing, DIN KYC fees, LLP late fees and compliance due dates under the Companies Act, 2013.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b45309'/%3E%3Cpath d='M9 22V10h3l4 6 4-6h3v12h-3v-7l-4 6-4-6v7z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<a class="skip-link" href="#calculator">Skip to the calculator</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="MCA Fee Calculator — home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 22V10h3l4 6 4-6h3v12h-3v-7l-4 6-4-6v7z" fill="#fff"/></svg>
+      <span class="brand-text"><strong>MCA Fee Calculator</strong><small>Companies Act, 2013 · ROC challans</small></span>
+    </a>
+    <div class="header-actions">
+      <span class="asof" title="Statutory position used by the calculator">Rules as on 15 Dec 2026</span>
+      <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle dark mode">
+        <svg class="icon icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span class="sr-only">Toggle theme</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============================================================ HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Companies (Registration Offices and Fees) Rules, 2014 · Section 403</p>
+      <h1>Know the exact challan before you file on MCA V3.</h1>
+      <p class="lede">
+        Normal filing fee under Table A, the ₹100-a-day rate for annual filings, Table B multiples for
+        event forms, Clause E ad valorem for charges, the DIN KYC item, the LLP day-wise late fee — and
+        the MCA waiver circulars. Every line computed from the date, the capital and the form, with the
+        due date shown so you can see where the delay comes from.
+      </p>
+      <div class="hero-chips" role="list">
+        <span role="listitem" class="chip chip-ok">Computed in your browser</span>
+        <span role="listitem" class="chip">Table A · Table B · Clause D · Clause E</span>
+        <span role="listitem" class="chip">GC 05/2026 &amp; 06/2026 waivers</span>
+        <span role="listitem" class="chip">72 forms</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CALCULATOR -->
+  <section class="calc" id="calculator" aria-labelledby="calc-title">
+    <div class="wrap">
+      <h2 id="calc-title" class="sr-only">MCA fee calculator</h2>
+
+      <div class="calc-grid">
+
+        <!-- ------------------------------------------------ INPUTS COLUMN -->
+        <div class="col-inputs">
+
+          <!-- Step 1: entity -->
+          <section class="panel" aria-labelledby="panel-entity">
+            <div class="panel-head">
+              <span class="step-no">1</span>
+              <h3 id="panel-entity">Entity &amp; capital</h3>
+            </div>
+
+            <div class="field">
+              <span class="label" id="lbl-structure">Company structure</span>
+              <div class="seg" role="radiogroup" aria-labelledby="lbl-structure" data-field="structure">
+                <button type="button" role="radio" data-value="private" aria-checked="true">Private / Public</button>
+                <button type="button" role="radio" data-value="opc" aria-checked="false">OPC</button>
+                <button type="button" role="radio" data-value="small" aria-checked="false">Small company</button>
+                <button type="button" role="radio" data-value="nocapital" aria-checked="false">No share capital</button>
+              </div>
+              <p class="hint" id="structure-hint">Table A applies the same slabs to private, public and OPC companies; only the capital matters.</p>
+            </div>
+
+            <div class="field-row">
+              <label class="field" for="capital">
+                <span class="label">Nominal (authorised) share capital</span>
+                <div class="input-prefix">
+                  <span aria-hidden="true">₹</span>
+                  <input id="capital" type="text" inputmode="numeric" autocomplete="off" value="10,00,000" aria-describedby="capital-hint">
+                </div>
+                <p class="hint" id="capital-hint">Fee slab: <strong id="capital-slab">₹5,00,000 – ₹24,99,999</strong> · normal fee <strong id="capital-fee">₹400</strong></p>
+              </label>
+
+              <label class="field" for="filing-date">
+                <span class="label">Planned filing date</span>
+                <input id="filing-date" type="date">
+                <p class="hint">Fees depend on the day the challan is generated, not the day the form is uploaded.</p>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field" for="assessment-year">
+                <span class="label">Financial year under review</span>
+                <select id="assessment-year"></select>
+                <p class="hint">Drives AGM-derived due dates, DPT-3, CSR-2 and LLP deadlines.</p>
+              </label>
+              <label class="field" for="agm-date">
+                <span class="label">Date of the AGM <span class="opt">(optional)</span></span>
+                <input id="agm-date" type="date">
+                <p class="hint">Leave blank to use the statutory AGM date, 30 September.</p>
+              </label>
+            </div>
+
+            <label class="field" for="incorporation-date">
+              <span class="label">Date of incorporation <span class="opt">(optional)</span></span>
+              <input id="incorporation-date" type="date">
+              <p class="hint">Needed for INC-20A, INC-22 and first-auditor timelines.</p>
+            </label>
+          </section>
+
+          <!-- Step 2: forms -->
+          <section class="panel" aria-labelledby="panel-forms">
+            <div class="panel-head">
+              <span class="step-no">2</span>
+              <h3 id="panel-forms">Pending forms</h3>
+              <span class="count-pill" id="form-count" aria-live="polite">0 forms</span>
+            </div>
+
+            <div class="presets" role="group" aria-label="Load a set of forms">
+              <button type="button" class="chip chip-btn" data-preset="annual">Annual set</button>
+              <button type="button" class="chip chip-btn" data-preset="kyc">DIR-3 KYC</button>
+              <button type="button" class="chip chip-btn" data-preset="incorporation">Incorporation</button>
+              <button type="button" class="chip chip-btn" data-preset="adjudication">Adjudication risk</button>
+              <button type="button" class="chip chip-btn chip-clear" data-preset="clear">Clear all</button>
+            </div>
+
+            <div class="add-form">
+              <label class="field" for="form-search">
+                <span class="label">Add a form</span>
+                <div class="combobox" id="combobox">
+                  <input id="form-search" type="search" placeholder="Search AOC-4, MGT-7, DIR-3 KYC, LLP Form 8…" autocomplete="off"
+                         role="combobox" aria-expanded="false" aria-controls="form-options" aria-autocomplete="list">
+                  <ul id="form-options" class="options" role="listbox" aria-label="Forms" hidden></ul>
+                </div>
+              </label>
+            </div>
+
+            <ul class="ledger" id="ledger-list" aria-label="Pending forms ledger">
+              <!-- rows injected -->
+            </ul>
+          </section>
+
+          <!-- Step 3: director / auditor context -->
+          <section class="panel" aria-labelledby="panel-context" id="panel-context">
+            <div class="panel-head">
+              <span class="step-no">3</span>
+              <h3 id="panel-context">Director &amp; auditor context</h3>
+            </div>
+
+            <div class="field-row">
+              <label class="field" for="dm-count">
+                <span class="label">Directors filing DIR-3 KYC</span>
+                <input id="dm-count" type="number" min="0" max="50" value="2">
+              </label>
+              <label class="field" for="kyc-cycle">
+                <span class="label">Triennial cycle start FY</span>
+                <select id="kyc-cycle"></select>
+                <p class="hint">Due 30 June of the year after the third FY.</p>
+              </label>
+            </div>
+
+            <label class="field" for="kyc-people">
+              <span class="label">Director names <span class="opt">(one per line, optional)</span></span>
+              <textarea id="kyc-people" rows="2" placeholder="A. Kumar&#10;R. Shah"></textarea>
+            </label>
+          </section>
+
+        </div>
+
+        <!-- ------------------------------------------------ RESULTS COLUMN -->
+        <div class="col-results">
+          <div class="results" id="results">
+
+            <div class="ticket" aria-live="polite">
+              <div class="ticket-head">
+                <span class="ticket-kicker">Total challan payable</span>
+                <span class="ticket-status" id="ticket-status">—</span>
+              </div>
+              <p class="ticket-total" id="total-payable">₹0</p>
+              <p class="ticket-sub" id="total-sub">Add a form to see the statutory challan.</p>
+
+              <dl class="ticket-breakdown">
+                <div><dt>Normal filing fees</dt><dd id="sum-normal">₹0</dd></div>
+                <div><dt>Additional / late fee</dt><dd id="sum-additional">₹0</dd></div>
+                <div><dt>Forms overdue</dt><dd id="sum-late">0</dd></div>
+              </dl>
+
+              <div class="ticket-actions">
+                <button type="button" class="btn btn-primary" id="copy-summary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                  Copy summary
+                </button>
+                <button type="button" class="btn btn-ghost" id="download-csv">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
+                  CSV
+                </button>
+              </div>
+              <p class="ticket-note" id="copy-note" role="status" aria-live="polite"></p>
+            </div>
+
+            <section class="card" aria-labelledby="cost-heading">
+              <h3 id="cost-heading" class="card-title">Where the delay is costing most</h3>
+              <div id="pressure-list" class="pressure"></div>
+            </section>
+
+            <section class="card" aria-labelledby="whatif-heading">
+              <h3 id="whatif-heading" class="card-title">If you delay further</h3>
+              <p class="card-sub">Challan if the same forms are generated on a later date.</p>
+              <div class="whatif" id="whatif-list"></div>
+            </section>
+
+            <section class="card agenda-card" aria-labelledby="agenda-heading">
+              <h3 id="agenda-heading" class="card-title">Compliance agenda</h3>
+              <p class="card-sub">Due dates ahead for this company, in order.</p>
+              <ol class="agenda" id="agenda-list"></ol>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ EXPLAINERS -->
+  <section class="explain" aria-labelledby="explain-title">
+    <div class="wrap">
+      <h2 id="explain-title">How the statutory fee is built</h2>
+
+      <div class="explain-grid tariffs">
+        <article class="card">
+          <h3 class="card-title">1. Table A — normal filing fee</h3>
+          <p class="card-sub">Annexure, Item 5 — substituted with effect from 26 January 2018</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <caption class="sr-only">Table A normal filing fee by nominal share capital</caption>
+              <thead><tr><th scope="col">Nominal share capital</th><th scope="col" class="num">Fee per document</th></tr></thead>
+              <tbody id="ref-table-a"></tbody>
+            </table>
+          </div>
+          <p class="fine">A company without share capital pays the flat item 6 fee; share capital companies use item 5.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">2. Table B — additional fee on delay</h3>
+          <p class="card-sub">Annexure, Item B — substituted with effect from 1 July 2022 (G.S.R. 12(E))</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <caption class="sr-only">Table B additional fee multiples by period of delay</caption>
+              <thead><tr><th scope="col">Period of delay</th><th scope="col" class="num">Additional fee</th><th scope="col" class="num">Higher<br>(INC-22 / PAS-3 repeat)</th></tr></thead>
+              <tbody id="ref-table-b"></tbody>
+            </table>
+          </div>
+          <p class="fine">Table B applies to forms <strong>other than</strong> those under sections 92 and 137 (the AOC-4 family, MGT-7, MGT-7A — see box 3) and forms for filing charges (see box 4). The higher column applies only to a second or later belated INC-22 or PAS-3 filed within 365 days of the previous belated filing; where it applies, the additional fee is not charged as well.</p>
+        </article>
+      </div>
+
+      <div class="explain-grid" style="margin-top:14px">
+        <article class="card">
+          <h3 class="card-title">3. Annual filings under s.92 and s.137 — ₹100 per day</h3>
+          <p class="card-sub">Annexure, Clause D — substituted with effect from 1 July 2018</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Form</th><th scope="col">Additional fee</th></tr></thead>
+              <tbody>
+                <tr><td>AOC-4, AOC-4 XBRL, AOC-4 CFS, AOC-4 NBFC (Ind AS), AOC-4 CFS NBFC</td><td>₹100 per day of delay, no upper limit</td></tr>
+                <tr><td>MGT-7, MGT-7A</td><td>₹100 per day of delay, no upper limit</td></tr>
+                <tr><td>CSR-2</td><td>Linked addendum to AOC-4 from FY 2024-25 — same date and same ₹100 per day</td></tr>
+                <tr><td>CRA-4</td><td>₹100 per day of delay</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">This is a flat rate, not a multiple of the normal fee: the fee does not change with the company's capital. Table B expressly excludes forms under s.92 and s.137.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">4. Charges — CHG-1 / CHG-9 under Clause E</h3>
+          <p class="card-sub">Annexure, Clause E(b)(B) — charges created or modified on or after 2 November 2018</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Delay after the 30-day due date</th><th scope="col">Small / OPC</th><th scope="col">Other companies</th></tr></thead>
+              <tbody>
+                <tr><td>Up to 30 days</td><td>3× normal fee + 0.025% (cap ₹1 lakh)</td><td>6× normal fee + 0.05% (cap ₹5 lakh)</td></tr>
+                <tr><td>31 to 90 days</td><td>3× normal fee + 0.05% (cap ₹2 lakh)</td><td>6× normal fee + 0.10% (cap ₹10 lakh)</td></tr>
+                <tr><td>Beyond 90 days</td><td colspan="2">Direct ROC registration is barred after 120 days from creation — apply to the Regional Director in Form CHG-8 under s.87.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">The percentage is charged on the amount secured by the charge, which you enter on the CHG-1 / CHG-9 row.</p>
+        </article>
+      </div>
+
+      <div class="explain-grid" style="margin-top:14px">
+        <article class="card">
+          <h3 class="card-title">5. Fee-waiver windows (MCA General Circulars)</h3>
+          <p class="card-sub">No additional fee inside the window; after it, the fee runs from the original due date</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Circular</th><th scope="col">Covers</th><th scope="col">File without additional fee by</th></tr></thead>
+              <tbody>
+                <tr><td>GC 05/2026 · 24 Oct 2026</td><td>AOC-4, AOC-4 XBRL, AOC-4 CFS, AOC-4 NBFC (Ind AS), AOC-4 CFS NBFC — FY 2025-26</td><td>31 December 2026</td></tr>
+                <tr><td>GC 05/2026 · 24 Oct 2026</td><td>MGT-7, MGT-7A — FY 2025-26</td><td>31 January 2027</td></tr>
+                <tr><td>GC 06/2026 · 27 Oct 2026</td><td>CRA-4 (Cost Audit Report) — FY 2025-26</td><td>31 December 2026</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">A circular does not move the due date. A form filed after the window pays the additional fee counted from the original statutory due date — not from the window's end. The earlier CCFS-2026 scheme closed on 15 September 2026.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">6. Forms that are not on the Table B ladder</h3>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Form</th><th scope="col">Fee</th></tr></thead>
+              <tbody>
+                <tr><td>DIR-3 KYC Web</td><td>Nil within the triennial window · ₹5,000 after it or for DIN reactivation · ₹500 for an event-based re-filing</td></tr>
+                <tr><td>INC-22A (ACTIVE)</td><td>₹10,000 flat, plus the Table B additional fee on delay</td></tr>
+                <tr><td>STK-2</td><td>₹5,000 flat application fee</td></tr>
+                <tr><td>LLP Form 8 / Form 11</td><td>₹100 / ₹200 per day of delay, with no cap</td></tr>
+                <tr><td>GNL-1 — AGM extension</td><td>₹5,000 plus the Table B additional fee if applied late</td></tr>
+                <tr><td>MSG-13</td><td>₹1,000 per month or part thereof</td></tr>
+                <tr><td>AOC-5, GNL-4, IEPF-5</td><td>No MCA filing fee</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <div class="explain-grid" style="margin-top:14px">
+        <article class="card">
+          <h3 class="card-title">7. Due dates the calculator works from</h3>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Form</th><th scope="col">Due date</th><th scope="col">Provision</th></tr></thead>
+              <tbody>
+                <tr><td>AOC-4 and family</td><td>30 days from the AGM; 30 September + 30 days if no AGM is held</td><td>s.137(1)</td></tr>
+                <tr><td>MGT-7 / MGT-7A</td><td>60 days from the AGM</td><td>s.92(4)</td></tr>
+                <tr><td>ADT-1</td><td>15 days from the appointing meeting</td><td>s.139(1)</td></tr>
+                <tr><td>First auditor</td><td>30 days from incorporation (Board); 90 days (members); CAG 60 days + 30 + 60</td><td>s.139(6), (7)</td></tr>
+                <tr><td>DPT-3</td><td>30 June following the end of the financial year</td><td>Rule 16(3)</td></tr>
+                <tr><td>CSR-2</td><td>With AOC-4 — 30 days from the AGM</td><td>Rule 12(1B), Accounts Rules</td></tr>
+                <tr><td>MSME-1</td><td>31 October (Apr–Sep) and 30 April (Oct–Mar) — fixed dates</td><td>Order dated 22.01.2019, para 3</td></tr>
+                <tr><td>PAS-6</td><td>60 days from the half-year end — 29 November and 30 May</td><td>Rule 9A(8) / 9B(5)</td></tr>
+                <tr><td>INC-20A</td><td>180 days from incorporation</td><td>s.10A</td></tr>
+                <tr><td>INC-22</td><td>30 days from incorporation</td><td>s.12(1)</td></tr>
+                <tr><td>LLP Form 8 / Form 11</td><td>30 October / 30 May following the end of the financial year</td><td>Rules 24, 25, LLP Rules 2009</td></tr>
+                <tr><td>Event forms</td><td>30 days from the resolution or event</td><td>s.64, s.77, s.82, s.117, s.170, s.39(4)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">8. Where the public calculators differ</h3>
+          <p class="card-sub">Checked against ComplianceExpert, Taxaj and CorpLawUpdates in December 2026</p>
+          <div class="table-scroll">
+            <table class="reftable">
+              <thead><tr><th scope="col">Point</th><th scope="col">Their position</th><th scope="col">This calculator</th></tr></thead>
+              <tbody>
+                <tr><td>AOC-4 / MGT-7 rate</td><td>₹100 per day (ComplianceExpert, Taxaj, CorpLawUpdates)</td><td>₹100 per day — same</td></tr>
+                <tr><td>Delay beyond 270 days</td><td>CorpLawUpdates: filing barred, CG-1 condonation required</td><td>No bar — the 270-day proviso was omitted in 2017; Table B runs beyond 180 days with no ceiling</td></tr>
+                <tr><td>ADT-1 late fee</td><td>Taxaj: ₹100 per day; ComplianceExpert: Table B multiples</td><td>Table B with the s.139 special rows — up to 15 days 1×, 16–30 days 2×</td></tr>
+                <tr><td>LLP Form 11 late fee</td><td>Taxaj: ₹100 per day</td><td>₹200 per day for Form 11, ₹100 per day for Form 8</td></tr>
+                <tr><td>DPT-3 due date</td><td>30 June following the FY (ComplianceExpert, CorpLawUpdates)</td><td>30 June following the FY — same</td></tr>
+                <tr><td>CCFS-2026</td><td>ComplianceExpert shows 10% additional fee as if open; Taxaj notes it closed 15 Sep 2026</td><td>Closed — not applied</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">Where they differ, the Rule text decides. The portal's challan remains the final word.</p>
+        </article>
+      </div>
+
+      <div class="callout" role="note">
+        <strong>Before you rely on a figure.</strong> The MCA V3 portal is the authority on the fee it charges.
+        This tool applies the Companies (Registration Offices and Fees) Rules, 2014 as amended up to the
+        General Circulars of 27 October 2026, and does not add adjudication penalties under sections 92(5),
+        137(3) or 10A(2), interest, or professional fees. Check the challan preview against the portal before paying.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>
+      Built from the Companies Act, 2013 and the Companies (Registration Offices and Fees) Rules, 2014 —
+      Table A (Annexure, Item 5), Table B (Item B, w.e.f. 1 July 2022), Clause D (₹100/day for s.92 and s.137 forms),
+      Clause E (charges, ad valorem), Item VII DIR-3 KYC Web (w.e.f. 21 April 2026), Rule 12A of the Companies
+      (Appointment and Qualification of Directors) Rules, 2014, and MCA General Circulars No. 05/2026 and 06/2026.
+    </p>
+    <p class="fine">Estimates only. No filing is made and no data leaves this page.</p>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
