@@ -235,8 +235,8 @@ const DATA = (() => {
       cat: 'ordinary', normalFeeItem: '5',
       // Rule 16(3) reads "30 June of the year in which the financial year ends". For a year ending
       // 31 March that literal reading is 30 June of the SAME calendar year. The Registry's working
-      // practice (and the other public calculators) is 30 June of the FOLLOWING year, which is also
-      // the date DPT-3 has operationally been filed against; that is what a challan shows.
+      // practice is 30 June of the FOLLOWING year, which is also the date DPT-3 has operationally
+      // been filed against; that is what a challan shows.
       due: { fixed: { month: 6, day: 30, fy: 'following' } },
       rule: 'Rule 16(3) — 30 June following the end of the FY (MCA practice)',
       note: 'One-time exemption for private companies below the notified thresholds. MCA periodically extends this date by circular — check the latest General Circular for your FY.',
@@ -754,7 +754,7 @@ const DATA = (() => {
       cat: 'ordinary', normalFeeItem: 'llp', baseFee: 50,
       due: { base: 'event', rule: 'section', add: { days: 30 } },
       rule: 'Rule 20 — within 30 days of incorporation / change',
-      note: 'LLP forms do not attract the Table B multipliers — a flat late fee applies on the portal.',
+      note: 'LLP forms do not attract the Table B multipliers — a flat per-day late fee applies.',
       defaults: { qty: 1 },
     },
 
@@ -882,6 +882,23 @@ const DATA = (() => {
   ];
 
   /* ---------------------------------------------------------------------------
+     9a. Civil-penalty exposure (Companies Act, 2013) — NOT part of the filing-fee
+         challan. These penalties are imposed by the ROC through adjudication under
+         s.454 and are surfaced as row warnings only. Figures as amended by the
+         Companies (Amendment) Act, 2020, w.e.f. 21.12.2020.
+     --------------------------------------------------------------------------- */
+  const ADJ_PENALTY = {
+    aoc4: 'Late filing also carries a civil penalty under s.137(3): ₹10,000 plus ₹100 a day of continuing default — max ₹2 lakh on the company, and the same on the MD/CFO or the directors made responsible (max ₹50,000 each). The ROC imposes it through adjudication under s.454, outside this challan, and a fee waiver covers the additional fee only — not this penalty. Three consecutive years of non-filing also disqualifies directors under s.164(2).',
+    mgt7: 'Late filing also carries a civil penalty under s.92(5): ₹10,000 plus ₹100 a day of continuing default — max ₹2 lakh on the company, and the same on every officer in default (max ₹50,000 each). The ROC imposes it through adjudication under s.454, outside this challan, and a fee waiver covers the additional fee only — not this penalty. Three consecutive years of non-filing also disqualifies directors under s.164(2).',
+    inc20a: 'Filing outside the 180-day window also carries a civil penalty under s.10A(2): ₹50,000 on the company and ₹1,000 a day on every officer in default (max ₹1 lakh each), imposed through adjudication under s.454 — outside this challan. Until filed, the company cannot lawfully commence business or borrow.',
+  };
+  ADJ_PENALTY.aoc4xbrl = ADJ_PENALTY.aoc4;
+  ADJ_PENALTY.aoc4cfs = ADJ_PENALTY.aoc4;
+  ADJ_PENALTY.aoc4cfsnbfc = ADJ_PENALTY.aoc4;
+  ADJ_PENALTY.aoc4nbfc = ADJ_PENALTY.aoc4;
+  ADJ_PENALTY.mgt7a = ADJ_PENALTY.mgt7;
+
+  /* ---------------------------------------------------------------------------
      10. Statutory notes for the "how it is computed" panel
      --------------------------------------------------------------------------- */
   const NOTES = {
@@ -898,14 +915,14 @@ const DATA = (() => {
     charges: 'Charges created or modified on or after 02.11.2018 fall under Annexure Clause E: 3× (small company / OPC) or 6× (others) up to 30 days, and 3×/6× plus ad valorem from 31 to 90 days. Beyond 120 days only CHG-8 condonation lies.',
     inc22A: 'Item 8: INC-22A carries a flat ₹10,000 fee, and Table B additional fee on delay.',
     stk2: 'Item VI: STK-2 carries a flat ₹5,000 application fee under s.248(2).',
-    llp: 'LLP late fee is levied per day of delay under the LLP portal convention — ₹100 for Form 8, ₹200 for Form 11 — with no ceiling.',
+    llp: 'LLP late fee is levied per day of delay — ₹100 for Form 8, ₹200 for Form 11 — with no ceiling.',
     dir3kyc: 'Item VII (as substituted in 2026): nil within the triennial window, ₹5,000 after it or for DIN reactivation, ₹500 for an event-based re-filing.',
     waiver: 'A waiver circular does not move the due date. Filing inside the window: no additional fee. Filing after it: the additional fee is counted from the original statutory due date.',
   };
 
   return {
     NORMAL_FEE_SLABS, TABLE_B, CATEGORIES, BASES, BRANCHES, FORMS, ADVANCE_TAX, NOTES,
-    FLAT_PER_DAY, WAIVERS,
+    FLAT_PER_DAY, WAIVERS, ADJ_PENALTY,
     fyOf, fyLabel,
   };
 })();

@@ -286,6 +286,9 @@ const MCA_ENGINE = (() => {
     const inWaiver = !!(waiver && filing <= waiver.untilDate);
     const pastWaiver = !!(waiver && filing > waiver.untilDate);
 
+    /* ---- Civil-penalty exposure (adjudicated separately, not part of the challan) ---- */
+    if (D.ADJ_PENALTY && D.ADJ_PENALTY[form.id]) warnings.push(D.ADJ_PENALTY[form.id]);
+
     switch (form.cat) {
       /* -------------------------------------------------- Table B forms --- */
       case 'ordinary': {
@@ -431,7 +434,7 @@ const MCA_ENGINE = (() => {
       }
 
       case 'llp': {
-        // LLP day-wise late fee (portal convention): no cap, no multiplier
+        // LLP day-wise late fee: no cap, no multiplier
         const perDay = form.llpDaily || 100;
         out.normal = form.baseFee || 250;
         out.additional = delay * perDay;
