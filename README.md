@@ -19,6 +19,7 @@ python3 -m http.server 8000
 - **Per-form controls** — event dates, half-year for MSME-1/PAS-6/NDH-3, the Table B higher column for repeat INC-22/PAS-3, KYC scenario, the amount secured for CHG-1/CHG-9, and quantity.
 - **Waiver windows** — MCA General Circulars 05/2026 (AOC-4 family to 31 Dec 2026, MGT-7/7A to 31 Jan 2027 for FY 2025-26) and 06/2026 (CRA-4 to 31 Dec 2026) remove the additional fee inside the window. After it, the fee runs from the original due date.
 - **Civil-penalty warnings** — where a late filing can attract a civil penalty (s.92(5), s.137(3), s.10A(2)), the row carries a warning. The penalty is adjudicated separately by the ROC under s.454 and is never added to the challan.
+- **Compliance history & backlog** — once a date of incorporation is set and the review year is that year or later, the tool asks whether filings from incorporation up to the review year were made. **No — behind** loads every form pending from the incorporation year through the review year (INC-20A, INC-22 in year one; AOC-4, MGT-7, ADT-1, DPT-3 in each year; one DIR-3 KYC row), each resolved against its own financial year. **Yes — filed** shows just the review year's pending set. Half-yearly forms (MSME-1, PAS-6) are company-specific and added from the search.
 - **Results** — total challan, split of normal vs additional fee, the forms carrying the most delay cost, the fee if you file 7/15/30/60/90 days later, and a compliance agenda.
 - **Export & persistence** — copy a plain-text summary or download a CSV; state is saved to `localStorage`. Dark mode follows the OS by default.
 
@@ -70,4 +71,5 @@ A 64-case calculation suite plus a 58-case cross-verification suite run against 
 - The civil penalties under s.92(5), s.137(3), s.10A(2) and s.405(4) are not added to the challan — they are adjudicated separately by the ROC under s.454, and late rows carry a warning where one may apply. Interest and professional fees are not modelled.
 - DPT-3 uses 30 June following the end of the financial year — the working date MCA applies; Rule 16(3) read literally points to the year in which the financial year ends, and the calculator follows the working practice.
 - OPC/small-company AGM treatment and first-auditor timelines are driven by the options you choose — check the branch shown on each row.
+- The backlog covers the incorporation year through the **review year** you select; move the review year later to extend it. ADT-1 in the year of incorporation is dated from the incorporation (the Board meeting appointing the first auditor, s.139(6)); later years use the statutory AGM, 30 September.
 - CSR-2 due dates for FY 2020-21 to 2023-24 were separately notified and are not modelled; from FY 2024-25 it is a linked addendum to AOC-4.

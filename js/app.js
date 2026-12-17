@@ -26,6 +26,8 @@
     agendaFrom: null,
     search: '',
     theme: 'light',
+    complianceDone: null,   // null = not asked; true = filings made; false = behind
+    ledgerMode: null,       // null = manual; 'backlog' | 'annual' = auto-generated
   };
 
   const DEFAULT_ROWS = [
@@ -78,6 +80,7 @@
         agm: dateToIso(state.agm), incorporation: dateToIso(state.incorporation),
         manualDue: state.manualDue, kycStartYear: state.kycStartYear,
         dmCount: state.dmCount, kycPeople: state.kycPeople, rows: state.rows, theme: state.theme,
+        complianceDone: state.complianceDone, ledgerMode: state.ledgerMode,
       }));
     } catch (_) { /* storage full or blocked — the page still works */ }
   }
@@ -99,6 +102,8 @@
         kycPeople: s.kycPeople || '',
         rows: Array.isArray(s.rows) ? s.rows : DEFAULT_ROWS,
         theme: s.theme === 'dark' ? 'dark' : 'light',
+        complianceDone: (s.complianceDone === true || s.complianceDone === false) ? s.complianceDone : null,
+        ledgerMode: (s.ledgerMode === 'backlog' || s.ledgerMode === 'annual') ? s.ledgerMode : null,
       });
       return true;
     } catch (_) { return false; }
@@ -127,6 +132,13 @@
       const form = D.FORMS.find((f) => f.id === row.formId);
       if (!form) return null;
       const ctx = buildCtx(filingOverride);
+      // A backlog row carries its own financial year: resolve its due dates against
+      // that year, with the statutory AGM (30 September) of the following year.
+      if (row.fy && row.fy !== state.assessmentYear) {
+        ctx.assessmentYear = row.fy;
+        ctx.agm = null;
+        ctx.calendarYear = row.fy + 1;
+      }
       if (row.eventDate) ctx.eventDate = E.parseISO(row.eventDate);
       if (form.due.base === 'auditor_appointment') ctx.auditorMeeting = ctx.eventDate || state.agm;
       if (form.due.base === 'event' && form.id === 'adt1' && !ctx.eventDate) ctx.auditorMeeting = state.agm;
@@ -174,6 +186,11 @@
   function syncInputs() {
     document.querySelectorAll('.seg').forEach((seg) => {
       const f = seg.dataset.field;
+      if (f === 'compliance') {
+        const val = state.complianceDone === null ? 'no' : (state.complianceDone ? 'yes' : 'no');
+        seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === val)));
+        return;
+      }
       seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state[f])));
     });
     $('capital').value = fmtInput(state.capital);
@@ -242,6 +259,7 @@
       const nameWrap = el('div', { class: 'row-name' });
       nameWrap.append(el('strong', { text: form.name }));
       nameWrap.insertAdjacentHTML('beforeend', badgeFor(r));
+      if (row.fy) nameWrap.append(el('span', { class: 'badge badge-neutral fy-chip', text: fyLabel(row.fy) }));
 
       const money = el('div', { class: 'row-money' });
       const waived = r.status === 'late' && r.waived > 0 && r.additional === 0;
@@ -664,6 +682,7 @@
     const row = { id: 'r-' + Math.random().toString(36).slice(2, 9), formId, qty: form.defaults && form.defaults.qty || 1 };
     if (form.defaults && form.defaults.branch) row.branch = Object.assign({}, form.defaults.branch);
     state.rows.push(row);
+    state.ledgerMode = null;   // manual edit — stop auto-regenerating
     state.openRows[row.id] = true;
     $('form-search').value = '';
     state.search = '';
@@ -678,7 +697,7 @@
       incorporation: ['inc20a', 'inc22'],
       adjudication: ['aoc4', 'mgt7', 'aoc4xbrl', 'mgt7a'],
     };
-    if (name === 'clear') { state.rows = []; state.openRows = {}; render(); return; }
+    if (name === 'clear') { state.rows = []; state.openRows = {}; state.ledgerMode = null; render(); return; }
     const ids = sets[name] || [];
     state.rows = ids.map((id) => {
       const form = D.FORMS.find((f) => f.id === id);
@@ -687,7 +706,118 @@
       return row;
     });
     state.openRows = {};
+    state.ledgerMode = null;
     render();
+  }
+
+  /* =====================================================================
+     Compliance history — backlog since incorporation
+     ===================================================================== */
+  const ANNUAL_IDS = ['aoc4', 'mgt7', 'adt1', 'dpt3'];
+
+  function fyLabel(y) { return `FY ${y}-${String(y + 1).slice(2)}`; }
+
+  // The financial year (April-March) that contains a date
+  function incFYOf(d) {
+    if (!d) return null;
+    return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  }
+
+  // The question applies once an incorporation date is set and the review year
+  // is the incorporation year or later
+  function complianceApplicable() {
+    const from = incFYOf(state.incorporation);
+    return from !== null && from <= state.assessmentYear;
+  }
+
+  function ledgerRow(formId, fy) {
+    const form = D.FORMS.find((f) => f.id === formId);
+    if (!form) return null;
+    const row = { id: 'r-' + Math.random().toString(36).slice(2, 9), formId, qty: 1 };
+    if (fy) row.fy = fy;
+    if (form.defaults && form.defaults.branch) row.branch = Object.assign({}, form.defaults.branch);
+    if (formId === 'adt1') {
+      // ADT-1 is due 15 days from the appointing meeting. For the year of
+      // incorporation that meeting is the Board one appointing the first auditor
+      // (s.139(6)); for later years it is the statutory AGM, 30 September.
+      const y = fy || state.assessmentYear;
+      if (state.agm && (!fy || fy === state.assessmentYear)) row.eventDate = dateToIso(state.agm);
+      else if (y === incFYOf(state.incorporation) && state.incorporation) row.eventDate = dateToIso(state.incorporation);
+      else row.eventDate = dateToIso(E.mk(y + 1, 8, 30));
+    }
+    return row;
+  }
+
+  function buildBacklogRows() {
+    const from = incFYOf(state.incorporation);
+    const to = state.assessmentYear;
+    if (from === null || to < from) return null;
+    const rows = [];
+    const add = (formId, fy) => { const r = ledgerRow(formId, fy); if (r) rows.push(r); };
+    // Year of incorporation: commencement declaration + registered-office notice
+    add('inc20a', from);
+    add('inc22', from);
+    // Every year from the incorporation FY through the review year
+    for (let y = from; y <= to; y++) {
+      add('aoc4', y);
+      add('mgt7', y);
+      add('adt1', y);
+      add('dpt3', y);
+    }
+    // DIR-3 KYC — one row, triennial cycle (not per year)
+    add('dir3kyc', null);
+    return rows;
+  }
+
+  function regenerateLedger() {
+    if (state.ledgerMode === 'backlog') {
+      const rows = buildBacklogRows();
+      if (rows) state.rows = rows;
+    } else if (state.ledgerMode === 'annual') {
+      state.rows = ANNUAL_IDS.map((id) => ledgerRow(id, null)).filter(Boolean);
+    }
+    state.openRows = {};
+  }
+
+  function setCompliance(answer) {
+    state.complianceDone = answer;                 // true = filed, false = behind
+    state.ledgerMode = answer ? 'annual' : 'backlog';
+    regenerateLedger();
+    render();
+    toast(answer
+      ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}`
+      : `Backlog loaded — every form pending from ${fyLabel(incFYOf(state.incorporation))} through ${fyLabel(state.assessmentYear)}`);
+  }
+
+  // Refresh the question, and load the matching ledger the first time it applies
+  // (or whenever the range changes while a mode is active)
+  function syncCompliance(silent) {
+    const box = $('compliance-history');
+    if (!box) return;
+    const applicable = complianceApplicable();
+    box.hidden = !applicable;
+    if (!applicable) { state.complianceDone = null; state.ledgerMode = null; return; }
+
+    const from = incFYOf(state.incorporation);
+    $('compliance-q').textContent =
+      `Were all filings from incorporation (${E.fmtDate(state.incorporation)}) up to ${fyLabel(state.assessmentYear)} made?`;
+
+    const firstTime = state.complianceDone === null;
+    if (firstTime) { state.complianceDone = false; state.ledgerMode = 'backlog'; }
+
+    if (firstTime || state.ledgerMode) regenerateLedger();
+
+    if (!silent && firstTime) {
+      toast(state.complianceDone
+        ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}`
+        : `Backlog loaded — every form pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}. Switch to "Yes — filed" if everything was filed.`);
+    }
+
+    $('compliance-hint').textContent =
+      (state.complianceDone
+        ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}.`
+        : `Showing every form pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}.`)
+      + ' Half-yearly forms (MSME-1, PAS-6) are company-specific — add them from the search if your company files them.';
   }
 
   /* =====================================================================
@@ -820,6 +950,19 @@
       });
     });
 
+    /* compliance history — filed vs behind */
+    document.querySelectorAll('.seg[data-field="compliance"] [role="radio"]').forEach((b) => {
+      b.addEventListener('click', () => setCompliance(b.dataset.value === 'yes'));
+      b.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          const all = [...b.parentElement.querySelectorAll('[role="radio"]')];
+          const i = all.indexOf(b);
+          all[(i + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].focus();
+        }
+      });
+    });
+
     /* capital */
     const cap = $('capital');
     cap.addEventListener('input', () => {
@@ -839,8 +982,8 @@
       render();
     });
     $('agm-date').addEventListener('change', (e) => { state.agm = isoToDate(e.target.value); render(); });
-    $('incorporation-date').addEventListener('change', (e) => { state.incorporation = isoToDate(e.target.value); render(); });
-    $('assessment-year').addEventListener('change', (e) => { state.assessmentYear = Number(e.target.value); render(); });
+    $('incorporation-date').addEventListener('change', (e) => { state.incorporation = isoToDate(e.target.value); syncCompliance(); render(); });
+    $('assessment-year').addEventListener('change', (e) => { state.assessmentYear = Number(e.target.value); syncCompliance(); render(); });
     $('kyc-cycle').addEventListener('change', (e) => { state.kycStartYear = Number(e.target.value); render(); });
     $('dm-count').addEventListener('input', (e) => { state.dmCount = Math.max(0, Number(e.target.value) || 0); render(); });
     $('kyc-people').addEventListener('input', (e) => { state.kycPeople = e.target.value; persist(); });
@@ -898,6 +1041,7 @@
       const id = rm.dataset.remove;
       state.rows = state.rows.filter((x) => x.id !== id);
       delete state.openRows[id];
+      state.ledgerMode = null;
       render();
     });
 
@@ -912,6 +1056,7 @@
       persist();
     });
 
+    syncCompliance(true);
     render();
   }
 

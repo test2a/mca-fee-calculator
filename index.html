@@ -117,6 +117,16 @@
               <input id="incorporation-date" type="date">
               <p class="hint">Needed for INC-20A, INC-22 and first-auditor timelines.</p>
             </label>
+
+            <div class="field compliance-history" id="compliance-history" hidden>
+              <span class="label" id="lbl-compliance">Compliance history</span>
+              <p class="compliance-q" id="compliance-q">Were all filings from incorporation up to the review year made?</p>
+              <div class="seg" role="radiogroup" aria-labelledby="lbl-compliance" data-field="compliance">
+                <button type="button" role="radio" data-value="yes" aria-checked="false">Yes — filed</button>
+                <button type="button" role="radio" data-value="no" aria-checked="false">No — behind</button>
+              </div>
+              <p class="hint" id="compliance-hint"></p>
+            </div>
           </section>
 
           <!-- Step 2: forms -->

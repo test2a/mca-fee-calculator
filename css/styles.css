@@ -196,6 +196,12 @@ a { color: var(--accent); }
 .field-row .field { margin-bottom: 0; }
 .field-row + .field { margin-top: 18px; }
 
+/* Compliance-history question (shown once an incorporation date is set) */
+.compliance-history { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 2px; }
+.compliance-history[hidden] { display: none; }
+.compliance-q { margin: 2px 0 10px; font-size: 0.95rem; line-height: 1.45; }
+.fy-chip { font-weight: 500; letter-spacing: 0.01em; }
+
 .label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
 .opt { font-weight: 400; color: var(--ink-3); }
 
