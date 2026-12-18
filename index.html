@@ -78,12 +78,13 @@
                 <button type="button" role="radio" data-value="opc" aria-checked="false">OPC</button>
                 <button type="button" role="radio" data-value="small" aria-checked="false">Small company</button>
                 <button type="button" role="radio" data-value="nocapital" aria-checked="false">No share capital</button>
+                <button type="button" role="radio" data-value="llp" aria-checked="false">LLP</button>
               </div>
               <p class="hint" id="structure-hint">Table A applies the same slabs to private, public and OPC companies; only the capital matters.</p>
             </div>
 
             <div class="field-row">
-              <label class="field" for="capital">
+              <label class="field" id="capital-field" for="capital">
                 <span class="label">Nominal (authorised) share capital</span>
                 <div class="input-prefix">
                   <span aria-hidden="true">₹</span>
@@ -105,7 +106,7 @@
                 <select id="assessment-year"></select>
                 <p class="hint">Drives AGM-derived due dates, DPT-3, CSR-2 and LLP deadlines.</p>
               </label>
-              <label class="field" for="agm-date">
+              <label class="field" id="agm-field" for="agm-date">
                 <span class="label">Date of the AGM <span class="opt">(optional)</span></span>
                 <input id="agm-date" type="date">
                 <p class="hint">Leave blank to use the statutory AGM date, 30 September.</p>
@@ -119,12 +120,26 @@
             </label>
 
             <div class="field compliance-history" id="compliance-history" hidden>
-              <span class="label" id="lbl-compliance">Compliance history</span>
-              <p class="compliance-q" id="compliance-q">Were all filings from incorporation up to the review year made?</p>
-              <div class="seg" role="radiogroup" aria-labelledby="lbl-compliance" data-field="compliance">
-                <button type="button" role="radio" data-value="yes" aria-checked="false">Yes — filed</button>
-                <button type="button" role="radio" data-value="no" aria-checked="false">No — behind</button>
+              <span class="label">Compliance history</span>
+
+              <div class="compliance-step" id="compliance-inc-step">
+                <p class="compliance-q" id="compliance-inc-q">Were the incorporation-stage filings done?</p>
+                <div class="seg" role="radiogroup" aria-labelledby="compliance-inc-q" data-field="compInc">
+                  <button type="button" role="radio" data-value="yes" aria-checked="false">Yes — filed</button>
+                  <button type="button" role="radio" data-value="no" aria-checked="false">No — not done</button>
+                </div>
+                <p class="hint" id="compliance-inc-list"></p>
               </div>
+
+              <div class="compliance-step" id="compliance-annual-step" hidden>
+                <p class="compliance-q" id="compliance-annual-q">Were the annual filings from the first AGM up to the review year made?</p>
+                <div class="seg" role="radiogroup" aria-labelledby="compliance-annual-q" data-field="compAnnual">
+                  <button type="button" role="radio" data-value="yes" aria-checked="false">Yes — filed</button>
+                  <button type="button" role="radio" data-value="no" aria-checked="false">No — not done</button>
+                </div>
+                <p class="hint" id="compliance-annual-list"></p>
+              </div>
+
               <p class="hint" id="compliance-hint"></p>
             </div>
           </section>
@@ -354,6 +369,7 @@
               <thead><tr><th scope="col">Form</th><th scope="col">Due date</th><th scope="col">Provision</th></tr></thead>
               <tbody>
                 <tr><td>AOC-4 and family</td><td>30 days from the AGM; 30 September + 30 days if no AGM is held</td><td>s.137(1)</td></tr>
+                <tr><td>First AGM</td><td>Within 9 months of the close of the first financial year — 31 December for a 31 March year-end</td><td>s.96(1)</td></tr>
                 <tr><td>MGT-7 / MGT-7A</td><td>60 days from the AGM</td><td>s.92(4)</td></tr>
                 <tr><td>ADT-1</td><td>15 days from the appointing meeting</td><td>s.139(1)</td></tr>
                 <tr><td>First auditor</td><td>30 days from incorporation (Board); 90 days (members); CAG 60 days + 30 + 60</td><td>s.139(6), (7)</td></tr>

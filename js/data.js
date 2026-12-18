@@ -78,6 +78,7 @@ const DATA = (() => {
     fixed: 'Flat statutory fee',
     msg13: '₹1,000 per month of delay',
     llp: '₹100/day (Form 8), ₹200/day (Form 11)',
+    llpMultiplier: 'LLP Annexure A — normal fee × 1 to 50, by delay and LLP size',
     nocost: 'No MCA filing fee',
   };
 
@@ -750,12 +751,20 @@ const DATA = (() => {
     },
     {
       id: 'llp3', group: 'LLP', name: 'LLP Form 3',
-      title: 'LLP agreement / changes thereto',
-      cat: 'ordinary', normalFeeItem: 'llp', baseFee: 50,
+      title: 'LLP agreement / changes thereto (Rule 21)',
+      cat: 'llpMultiplier', normalFeeItem: 'llp', baseFee: 50,
       due: { base: 'event', rule: 'section', add: { days: 30 } },
-      rule: 'Rule 20 — within 30 days of incorporation / change',
-      note: 'LLP forms do not attract the Table B multipliers — a flat per-day late fee applies.',
-      defaults: { qty: 1 },
+      rule: 'Rule 21 — within 30 days of incorporation / change',
+      note: 'Annexure A, LLP Rules 2009 (G.S.R. 109(E), 11.02.2022): additional fee is a multiple of the normal fee — small LLP 1× to 25×, other LLP 1× to 50× by delay. The flat per-day fee applies only to Forms 8 and 11.',
+      branches: [
+        {
+          id: 'llpSize', label: 'LLP category (Annexure A)', options: [
+            { id: 'other', label: 'Other LLP — 1× to 50× the normal fee' },
+            { id: 'small', label: 'Small LLP — 1× to 25× (contribution ≤ ₹25 lakh, turnover ≤ ₹40 lakh)' },
+          ],
+        },
+      ],
+      defaults: { qty: 1, branch: { llpSize: 'other' } },
     },
 
     /* ---------------------------- No-cost acknowledgements ---------- */
@@ -816,6 +825,18 @@ const DATA = (() => {
       defaults: { qty: 1 },
     },
   ];
+
+  /* LLP Annexure A additional-fee ladder (G.S.R. 109(E), 11.02.2022) — event-based forms */
+  const LLP_MULTIPLIERS = {
+    small: [
+      { upTo: 15, m: 1 }, { upTo: 30, m: 2 }, { upTo: 60, m: 4 }, { upTo: 90, m: 6 },
+      { upTo: 180, m: 10 }, { upTo: 360, m: 15 }, { upTo: Infinity, m: 25 },
+    ],
+    other: [
+      { upTo: 15, m: 1 }, { upTo: 30, m: 4 }, { upTo: 60, m: 8 }, { upTo: 90, m: 12 },
+      { upTo: 180, m: 20 }, { upTo: 360, m: 30 }, { upTo: Infinity, m: 50 },
+    ],
+  };
 
   /* ---------------------------------------------------------------------------
      7. Financial-year helpers
@@ -899,6 +920,32 @@ const DATA = (() => {
   ADJ_PENALTY.mgt7a = ADJ_PENALTY.mgt7;
 
   /* ---------------------------------------------------------------------------
+     9b. Compliance checklists — what is due at incorporation, and annually.
+         First AGM is held within 9 months of the close of the first FY (s.96(1)):
+         31 December for a 31 March year-end, not 30 September.
+     --------------------------------------------------------------------------- */
+  const COMPLIANCE = {
+    company: {
+      inc: ['inc22', 'inc20a', 'adt1'],       // adt1 here = first auditor (s.139(6))
+      annual: ['aoc4', 'mgt7', 'adt1', 'dpt3'],
+      periodic: ['dir3kyc'],
+      incLabel: 'INC-22 · INC-20A · ADT-1 (first auditor)',
+      incHint: 'INC-22 within 30 days of incorporation (s.12(1)) · INC-20A within 180 days (s.10A) · ADT-1 within 15 days of the Board appointing the first auditor (s.139(6)).',
+      annualLabel: 'AOC-4 · MGT-7 · ADT-1 · DPT-3 · DIR-3 KYC',
+      annualHint: 'First AGM: within 9 months of the close of the first FY (s.96(1)) — by 31 December. Filed after it: AOC-4 (30 days from the AGM) · MGT-7 (60 days) · ADT-1 (15 days) · DPT-3 (30 June following) · DIR-3 KYC (every third FY).',
+    },
+    llp: {
+      inc: ['llp3'],
+      annual: ['llp8', 'llp11'],
+      periodic: [],
+      incLabel: 'LLP Form 3 (LLP agreement)',
+      incHint: 'Form 3 within 30 days of incorporation (Rule 21, LLP Rules 2009).',
+      annualLabel: 'Form 8 · Form 11',
+      annualHint: 'Form 8 (statement of accounts and solvency) by 30 October following the FY (Rule 24) · Form 11 (annual return) by 30 May following the FY (Rule 25).',
+    },
+  };
+
+  /* ---------------------------------------------------------------------------
      10. Statutory notes for the "how it is computed" panel
      --------------------------------------------------------------------------- */
   const NOTES = {
@@ -922,7 +969,7 @@ const DATA = (() => {
 
   return {
     NORMAL_FEE_SLABS, TABLE_B, CATEGORIES, BASES, BRANCHES, FORMS, ADVANCE_TAX, NOTES,
-    FLAT_PER_DAY, WAIVERS, ADJ_PENALTY,
+    FLAT_PER_DAY, WAIVERS, ADJ_PENALTY, COMPLIANCE, LLP_MULTIPLIERS,
     fyOf, fyLabel,
   };
 })();

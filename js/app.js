@@ -26,8 +26,9 @@
     agendaFrom: null,
     search: '',
     theme: 'light',
-    complianceDone: null,   // null = not asked; true = filings made; false = behind
-    ledgerMode: null,       // null = manual; 'backlog' | 'annual' = auto-generated
+    incFiled: null,       // null = not asked; true = incorporation filings done; false = not done
+    annualFiled: null,    // null = not asked; true = annual filings done; false = not done
+    ledgerMode: null,     // null = manual; 'full' | 'annualBacklog' | 'review' = auto-generated
   };
 
   const DEFAULT_ROWS = [
@@ -80,7 +81,7 @@
         agm: dateToIso(state.agm), incorporation: dateToIso(state.incorporation),
         manualDue: state.manualDue, kycStartYear: state.kycStartYear,
         dmCount: state.dmCount, kycPeople: state.kycPeople, rows: state.rows, theme: state.theme,
-        complianceDone: state.complianceDone, ledgerMode: state.ledgerMode,
+        incFiled: state.incFiled, annualFiled: state.annualFiled, ledgerMode: state.ledgerMode,
       }));
     } catch (_) { /* storage full or blocked — the page still works */ }
   }
@@ -102,8 +103,9 @@
         kycPeople: s.kycPeople || '',
         rows: Array.isArray(s.rows) ? s.rows : DEFAULT_ROWS,
         theme: s.theme === 'dark' ? 'dark' : 'light',
-        complianceDone: (s.complianceDone === true || s.complianceDone === false) ? s.complianceDone : null,
-        ledgerMode: (s.ledgerMode === 'backlog' || s.ledgerMode === 'annual') ? s.ledgerMode : null,
+        incFiled: (s.incFiled === true || s.incFiled === false) ? s.incFiled : null,
+        annualFiled: (s.annualFiled === true || s.annualFiled === false) ? s.annualFiled : null,
+        ledgerMode: (s.ledgerMode === 'full' || s.ledgerMode === 'annualBacklog' || s.ledgerMode === 'review') ? s.ledgerMode : null,
       });
       return true;
     } catch (_) { return false; }
@@ -111,11 +113,13 @@
 
   /* ------------------------------------------------------------ the context */
   function buildCtx(filingOverride) {
+    const isLlp = state.structure === 'llp';
     return {
-      capital: state.structure === 'nocapital' ? 0 : state.capital,
+      capital: (state.structure === 'nocapital' || isLlp) ? 0 : state.capital,
       structure: state.structure,
       assessmentYear: state.assessmentYear,
-      agm: state.agm,
+      firstFy: incFYOf(state.incorporation),
+      agm: isLlp ? null : state.agm,
       agmMode: 'holding',
       incorporation: state.incorporation,
       eventDate: null,
@@ -186,13 +190,19 @@
   function syncInputs() {
     document.querySelectorAll('.seg').forEach((seg) => {
       const f = seg.dataset.field;
-      if (f === 'compliance') {
-        const val = state.complianceDone === null ? 'no' : (state.complianceDone ? 'yes' : 'no');
-        seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === val)));
+      if (f === 'compInc' || f === 'compAnnual') {
+        const v = f === 'compInc'
+          ? (state.incFiled === null ? 'no' : (state.incFiled ? 'yes' : 'no'))
+          : (state.annualFiled === null ? 'no' : (state.annualFiled ? 'yes' : 'no'));
+        seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === v)));
         return;
       }
       seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state[f])));
     });
+    const llp = state.structure === 'llp';
+    $('capital-field').hidden = llp;
+    $('agm-field').hidden = llp;
+    document.querySelectorAll('[data-preset="kyc"], [data-preset="adjudication"]').forEach((b) => { b.hidden = llp; });
     $('capital').value = fmtInput(state.capital);
     $('filing-date').value = dateToIso(state.filingDate);
     $('agm-date').value = dateToIso(state.agm);
@@ -206,7 +216,9 @@
     $('capital-slab').textContent = state.structure === 'nocapital' ? 'no share capital (flat fee)' : E.normalFeeSlabLabel(cap);
     $('capital-fee').textContent = state.structure === 'nocapital' ? '₹200' : E.inr(E.normalFee(cap));
     $('capital').disabled = state.structure === 'nocapital';
-    $('structure-hint').textContent = state.structure === 'opc'
+    $('structure-hint').textContent = state.structure === 'llp'
+      ? 'LLP: no share capital — Form 8 (₹250 + ₹100/day) and Form 11 (₹50 + ₹200/day) under the LLP Rules, 2009; Form 3 is a multiple of the normal fee by delay.'
+      : state.structure === 'opc'
       ? 'OPC: the same Table A slabs apply, and no AGM is required — use the AGM basis in each row if your form is AGM-driven.'
       : state.structure === 'small'
         ? 'Small company: same Table A slabs; MGT-7A replaces MGT-7 for the annual return.'
@@ -257,7 +269,7 @@
 
       /* ---- summary ---- */
       const nameWrap = el('div', { class: 'row-name' });
-      nameWrap.append(el('strong', { text: form.name }));
+      nameWrap.append(el('strong', { text: row.label || form.name }));
       nameWrap.insertAdjacentHTML('beforeend', badgeFor(r));
       if (row.fy) nameWrap.append(el('span', { class: 'badge badge-neutral fy-chip', text: fyLabel(row.fy) }));
 
@@ -691,30 +703,39 @@
   }
 
   function setPreset(name) {
-    const sets = {
-      annual: ['aoc4', 'mgt7', 'adt1', 'dpt3'],
-      kyc: ['dir3kyc'],
-      incorporation: ['inc20a', 'inc22'],
-      adjudication: ['aoc4', 'mgt7', 'aoc4xbrl', 'mgt7a'],
-    };
     if (name === 'clear') { state.rows = []; state.openRows = {}; state.ledgerMode = null; render(); return; }
-    const ids = sets[name] || [];
-    state.rows = ids.map((id) => {
-      const form = D.FORMS.find((f) => f.id === id);
-      const row = { id: 'r-' + Math.random().toString(36).slice(2, 9), formId: id, qty: 1 };
-      if (form.defaults && form.defaults.branch) row.branch = Object.assign({}, form.defaults.branch);
-      return row;
-    });
+    const llp = state.structure === 'llp';
+    const C = llp ? D.COMPLIANCE.llp : D.COMPLIANCE.company;
+    let rows = [];
+    if (name === 'annual') rows = C.annual.map((id) => ledgerRow(id, null, false));
+    else if (name === 'kyc') rows = ['dir3kyc'].map((id) => ledgerRow(id, null, false));
+    else if (name === 'incorporation') rows = C.inc.map((id) => ledgerRow(id, incFYOf(state.incorporation), true));
+    else if (name === 'adjudication' && !llp) rows = ['aoc4', 'mgt7', 'aoc4xbrl', 'mgt7a'].map((id) => ledgerRow(id, null, false));
+    state.rows = rows.filter(Boolean);
     state.openRows = {};
     state.ledgerMode = null;
     render();
   }
 
-  /* =====================================================================
-     Compliance history — backlog since incorporation
-     ===================================================================== */
-  const ANNUAL_IDS = ['aoc4', 'mgt7', 'adt1', 'dpt3'];
+  function setStructure(val) {
+    if (state.structure === val) return;
+    state.structure = val;
+    // A pristine default ledger follows the entity type
+    const ids = state.rows.map((r) => r.formId).sort().join(',');
+    if (val === 'llp' && ids === 'adt1,aoc4,mgt7') {
+      state.rows = D.COMPLIANCE.llp.annual.map((id) => ledgerRow(id, null, false)).filter(Boolean);
+      state.ledgerMode = null;
+    } else if (val !== 'llp' && ids === 'llp11,llp8') {
+      state.rows = DEFAULT_ROWS.map((r) => Object.assign({}, r));
+      state.ledgerMode = null;
+    }
+    syncCompliance();
+    render();
+  }
 
+  /* =====================================================================
+     Compliance history — incorporation stage, then annual (first AGM onward)
+     ===================================================================== */
   function fyLabel(y) { return `FY ${y}-${String(y + 1).slice(2)}`; }
 
   // The financial year (April-March) that contains a date
@@ -723,101 +744,149 @@
     return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
   }
 
-  // The question applies once an incorporation date is set and the review year
+  // The questions apply once an incorporation date is set and the review year
   // is the incorporation year or later
   function complianceApplicable() {
     const from = incFYOf(state.incorporation);
     return from !== null && from <= state.assessmentYear;
   }
 
-  function ledgerRow(formId, fy) {
+  function entityCompliance() {
+    return (state.structure === 'llp') ? D.COMPLIANCE.llp : D.COMPLIANCE.company;
+  }
+
+  function ledgerRow(formId, fy, firstAuditor) {
     const form = D.FORMS.find((f) => f.id === formId);
     if (!form) return null;
     const row = { id: 'r-' + Math.random().toString(36).slice(2, 9), formId, qty: 1 };
     if (fy) row.fy = fy;
     if (form.defaults && form.defaults.branch) row.branch = Object.assign({}, form.defaults.branch);
+    const incFY = incFYOf(state.incorporation);
     if (formId === 'adt1') {
-      // ADT-1 is due 15 days from the appointing meeting. For the year of
-      // incorporation that meeting is the Board one appointing the first auditor
-      // (s.139(6)); for later years it is the statutory AGM, 30 September.
+      if (firstAuditor) row.label = 'ADT-1 (first auditor)';
+      // ADT-1 is due 15 days from the appointing meeting. First auditor: the
+      // Board appointment (s.139(6)) -> eventDate = incorporation. Later years:
+      // the AGM — the first AGM by 31 December (s.96(1)), later AGMs 30 September.
       const y = fy || state.assessmentYear;
       if (state.agm && (!fy || fy === state.assessmentYear)) row.eventDate = dateToIso(state.agm);
-      else if (y === incFYOf(state.incorporation) && state.incorporation) row.eventDate = dateToIso(state.incorporation);
+      else if (firstAuditor) row.eventDate = dateToIso(state.incorporation);
+      else if (incFY !== null && y === incFY) row.eventDate = dateToIso(E.mk(y + 1, 11, 31));
       else row.eventDate = dateToIso(E.mk(y + 1, 8, 30));
     }
+    if (formId === 'llp3') row.eventDate = dateToIso(state.incorporation);
     return row;
   }
 
-  function buildBacklogRows() {
+  // Build the ledger for a compliance mode:
+  //   'full'          — incorporation-stage forms + every annual year
+  //   'annualBacklog' — annual forms only, from the incorporation FY to the review year
+  function buildBacklogRows(mode) {
     const from = incFYOf(state.incorporation);
     const to = state.assessmentYear;
     if (from === null || to < from) return null;
+    const C = entityCompliance();
     const rows = [];
-    const add = (formId, fy) => { const r = ledgerRow(formId, fy); if (r) rows.push(r); };
-    // Year of incorporation: commencement declaration + registered-office notice
-    add('inc20a', from);
-    add('inc22', from);
-    // Every year from the incorporation FY through the review year
-    for (let y = from; y <= to; y++) {
-      add('aoc4', y);
-      add('mgt7', y);
-      add('adt1', y);
-      add('dpt3', y);
-    }
-    // DIR-3 KYC — one row, triennial cycle (not per year)
-    add('dir3kyc', null);
+    const add = (formId, fy, firstAuditor) => { const r = ledgerRow(formId, fy, firstAuditor); if (r) rows.push(r); };
+    if (mode === 'full') C.inc.forEach((id) => add(id, from, true));
+    for (let y = from; y <= to; y++) C.annual.forEach((id) => add(id, y, false));
+    (C.periodic || []).forEach((id) => add(id, null, false));
     return rows;
   }
 
   function regenerateLedger() {
-    if (state.ledgerMode === 'backlog') {
-      const rows = buildBacklogRows();
+    if (!state.ledgerMode) return;
+    if (state.ledgerMode === 'review') {
+      state.rows = entityCompliance().annual.map((id) => ledgerRow(id, null, false)).filter(Boolean);
+    } else {
+      const rows = buildBacklogRows(state.ledgerMode);
       if (rows) state.rows = rows;
-    } else if (state.ledgerMode === 'annual') {
-      state.rows = ANNUAL_IDS.map((id) => ledgerRow(id, null)).filter(Boolean);
     }
     state.openRows = {};
   }
 
-  function setCompliance(answer) {
-    state.complianceDone = answer;                 // true = filed, false = behind
-    state.ledgerMode = answer ? 'annual' : 'backlog';
-    regenerateLedger();
-    render();
-    toast(answer
-      ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}`
-      : `Backlog loaded — every form pending from ${fyLabel(incFYOf(state.incorporation))} through ${fyLabel(state.assessmentYear)}`);
+  function derivedMode() {
+    if (state.incFiled === false) return 'full';
+    return state.annualFiled ? 'review' : 'annualBacklog';
   }
 
-  // Refresh the question, and load the matching ledger the first time it applies
-  // (or whenever the range changes while a mode is active)
+  function setIncFiled(answer) {
+    state.incFiled = answer;
+    if (!answer) state.annualFiled = null;
+    else if (state.annualFiled === null) state.annualFiled = false;
+    state.ledgerMode = derivedMode();
+    syncCompliance(true);
+    render();
+    const from = incFYOf(state.incorporation);
+    if (!answer) {
+      toast(`Backlog loaded — every form pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}, including the incorporation-stage filings`);
+    } else {
+      toast(`Incorporation filings marked done — now checking the annual filings from the first AGM (${fyLabel(from)})`);
+    }
+  }
+
+  function setAnnualFiled(answer) {
+    state.annualFiled = answer;
+    state.ledgerMode = derivedMode();
+    syncCompliance(true);
+    render();
+    const from = incFYOf(state.incorporation);
+    toast(answer
+      ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}`
+      : `Backlog loaded — annual filings pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}`);
+  }
+
+  // Refresh the questions, and load the matching ledger the first time they apply
+  // (or whenever the range changes while a ledger mode is active)
   function syncCompliance(silent) {
     const box = $('compliance-history');
     if (!box) return;
     const applicable = complianceApplicable();
     box.hidden = !applicable;
-    if (!applicable) { state.complianceDone = null; state.ledgerMode = null; return; }
+    if (!applicable) { state.incFiled = null; state.annualFiled = null; state.ledgerMode = null; return; }
 
+    const C = entityCompliance();
     const from = incFYOf(state.incorporation);
-    $('compliance-q').textContent =
-      `Were all filings from incorporation (${E.fmtDate(state.incorporation)}) up to ${fyLabel(state.assessmentYear)} made?`;
+    const to = state.assessmentYear;
 
-    const firstTime = state.complianceDone === null;
-    if (firstTime) { state.complianceDone = false; state.ledgerMode = 'backlog'; }
+    $('compliance-inc-q').textContent = `Were the incorporation-stage filings done? ${C.incLabel}`;
+    $('compliance-inc-list').textContent = C.incHint;
 
+    const firstTime = state.incFiled === null;
+    if (firstTime) { state.incFiled = false; state.annualFiled = null; state.ledgerMode = 'full'; }
+
+    const annualStep = $('compliance-annual-step');
+    if (state.incFiled) {
+      annualStep.hidden = false;
+      $('compliance-annual-q').textContent = state.structure === 'llp'
+        ? `Were the annual filings for ${fyLabel(from)} up to ${fyLabel(to)} made? ${C.annualLabel}`
+        : `Were the annual filings from the first AGM (${fyLabel(from)}) up to ${fyLabel(to)} made? ${C.annualLabel}`;
+      $('compliance-annual-list').textContent = C.annualHint;
+      if (state.annualFiled === null) state.annualFiled = false;
+    } else {
+      annualStep.hidden = true;
+      state.annualFiled = null;
+    }
+
+    if (firstTime || (state.ledgerMode && state.ledgerMode !== derivedMode())) {
+      state.ledgerMode = derivedMode();
+    }
     if (firstTime || state.ledgerMode) regenerateLedger();
 
     if (!silent && firstTime) {
-      toast(state.complianceDone
-        ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}`
-        : `Backlog loaded — every form pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}. Switch to "Yes — filed" if everything was filed.`);
+      toast(`Backlog loaded — every form pending from ${fyLabel(from)} through ${fyLabel(to)}. Switch to "Yes — filed" if the incorporation filings were made.`);
     }
 
-    $('compliance-hint').textContent =
-      (state.complianceDone
-        ? `Showing the filings pending for ${fyLabel(state.assessmentYear)}.`
-        : `Showing every form pending from ${fyLabel(from)} through ${fyLabel(state.assessmentYear)}.`)
-      + ' Half-yearly forms (MSME-1, PAS-6) are company-specific — add them from the search if your company files them.';
+    let hint;
+    if (state.incFiled === false) {
+      hint = `Showing every form pending from ${fyLabel(from)} through ${fyLabel(to)} — the incorporation-stage filings and every annual filing since.`;
+    } else if (state.annualFiled) {
+      hint = `Showing the filings pending for ${fyLabel(to)} — the review year.`;
+    } else {
+      hint = `Showing the annual filings pending from the first AGM (${fyLabel(from)}) through ${fyLabel(to)}.`;
+    }
+    $('compliance-hint').textContent = hint + (state.structure === 'llp'
+      ? ''
+      : ' Half-yearly forms (MSME-1, PAS-6) are company-specific — add them from the search if your company files them.');
   }
 
   /* =====================================================================
@@ -939,7 +1008,7 @@
 
     /* structure */
     document.querySelectorAll('.seg[data-field="structure"] [role="radio"]').forEach((b) => {
-      b.addEventListener('click', () => { state.structure = b.dataset.value; render(); });
+      b.addEventListener('click', () => setStructure(b.dataset.value));
       b.addEventListener('keydown', (ev) => {
         if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
           ev.preventDefault();
@@ -950,9 +1019,20 @@
       });
     });
 
-    /* compliance history — filed vs behind */
-    document.querySelectorAll('.seg[data-field="compliance"] [role="radio"]').forEach((b) => {
-      b.addEventListener('click', () => setCompliance(b.dataset.value === 'yes'));
+    /* compliance history — incorporation filings, then annual filings */
+    document.querySelectorAll('.seg[data-field="compInc"] [role="radio"]').forEach((b) => {
+      b.addEventListener('click', () => setIncFiled(b.dataset.value === 'yes'));
+      b.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          const all = [...b.parentElement.querySelectorAll('[role="radio"]')];
+          const i = all.indexOf(b);
+          all[(i + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].focus();
+        }
+      });
+    });
+    document.querySelectorAll('.seg[data-field="compAnnual"] [role="radio"]').forEach((b) => {
+      b.addEventListener('click', () => setAnnualFiled(b.dataset.value === 'yes'));
       b.addEventListener('keydown', (ev) => {
         if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
           ev.preventDefault();

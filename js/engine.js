@@ -165,8 +165,18 @@ const MCA_ENGINE = (() => {
         return { base: lim, label: fmtDate(lim) + ' (AGM not held — s.137(1) proviso)', special: 'no_agm' };
       }
       let agm = ctx.agm;
-      const labelNote = ctx.agm ? ' (actual AGM date)' : ' (statutory AGM date 30 September)';
-      if (!agm) agm = mk(ctx.assessmentYear + 1, 8, 30);
+      let labelNote = ' (actual AGM date)';
+      if (!agm) {
+        // s.96(1): the first AGM is held within 9 months of the close of the first
+        // financial year — 31 December for a 31 March year-end, not 30 September.
+        if (ctx.firstFy !== undefined && ctx.firstFy !== null && ctx.assessmentYear === ctx.firstFy) {
+          agm = mk(ctx.assessmentYear + 1, 11, 31);
+          labelNote = ' (statutory first AGM date — 31 December, nine months from the close of the first FY)';
+        } else {
+          agm = mk(ctx.assessmentYear + 1, 8, 30);
+          labelNote = ' (statutory AGM date 30 September)';
+        }
+      }
       const base = addDays(agm, add.days || 0);
       return { base, label: fmtDate(base) + labelNote };
     }
@@ -443,6 +453,22 @@ const MCA_ENGINE = (() => {
         break;
       }
 
+      case 'llpMultiplier': {
+        // LLP Annexure A (G.S.R. 109(E), 11.02.2022) — event-based forms: the
+        // additional fee is a multiple of the normal fee, by delay and LLP size.
+        const n = baseNormalFee(form, capital);
+        out.normal = n;
+        const size = (row.branch && row.branch.llpSize === 'small') ? 'small' : 'other';
+        const ladder = (D.LLP_MULTIPLIERS && D.LLP_MULTIPLIERS[size]) || [];
+        const stepRow = ladder.find((r) => delay <= r.upTo) || ladder[ladder.length - 1] || { m: 1 };
+        const m = stepRow.m;
+        out.multipleLabel = `${m}× (${size === 'small' ? 'small LLP' : 'other LLP'})`;
+        out.additional = n * m;
+        out.detail.push({ k: 'Normal filing fee (LLP Annexure A)', v: inr(n) });
+        out.detail.push({ k: `Additional fee — ${m}× (${size === 'small' ? 'small' : 'other'} LLP, ${delay} day(s) late)`, v: inr(out.additional) });
+        break;
+      }
+
       default:
         break;
     }
@@ -481,6 +507,7 @@ const MCA_ENGINE = (() => {
     if (form.cat === 'inc22A') return 10000;
     if (form.cat === 'events139_157' || form.cat === 'agmDelay') return form.baseFee || (form.cat === 'events139_157' ? 200 : 5000);
     if (form.cat === 'llp') return form.baseFee || 250;
+    if (form.cat === 'llpMultiplier') return form.baseFee || 50;
     if (form.cat === 'msg13') return 1000;
     if (form.cat === 'dir3kyc') return 0;
     return normalFee(capital);
