@@ -115,7 +115,7 @@
   function buildCtx(filingOverride) {
     const isLlp = state.structure === 'llp';
     return {
-      capital: (state.structure === 'nocapital' || isLlp) ? 0 : state.capital,
+      capital: state.structure === 'nocapital' ? 0 : state.capital,
       structure: state.structure,
       assessmentYear: state.assessmentYear,
       firstFy: incFYOf(state.incorporation),
@@ -200,9 +200,9 @@
       seg.querySelectorAll('[role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state[f])));
     });
     const llp = state.structure === 'llp';
-    $('capital-field').hidden = llp;
     $('agm-field').hidden = llp;
     document.querySelectorAll('[data-preset="kyc"], [data-preset="adjudication"]').forEach((b) => { b.hidden = llp; });
+    $('capital-label').textContent = llp ? 'Total contribution of partners' : 'Nominal (authorised) share capital';
     $('capital').value = fmtInput(state.capital);
     $('filing-date').value = dateToIso(state.filingDate);
     $('agm-date').value = dateToIso(state.agm);
@@ -213,11 +213,16 @@
     $('kyc-cycle').value = String(state.kycStartYear);
 
     const cap = state.structure === 'nocapital' ? 0 : state.capital;
-    $('capital-slab').textContent = state.structure === 'nocapital' ? 'no share capital (flat fee)' : E.normalFeeSlabLabel(cap);
-    $('capital-fee').textContent = state.structure === 'nocapital' ? '₹200' : E.inr(E.normalFee(cap));
+    if (llp) {
+      $('capital-slab').textContent = E.llpSlabLabel(cap);
+      $('capital-fee').textContent = E.inr(E.llpNormalFee(cap));
+    } else {
+      $('capital-slab').textContent = state.structure === 'nocapital' ? 'no share capital (flat fee)' : E.normalFeeSlabLabel(cap);
+      $('capital-fee').textContent = state.structure === 'nocapital' ? '₹200' : E.inr(E.normalFee(cap));
+    }
     $('capital').disabled = state.structure === 'nocapital';
     $('structure-hint').textContent = state.structure === 'llp'
-      ? 'LLP: no share capital — Form 8 (₹250 + ₹100/day) and Form 11 (₹50 + ₹200/day) under the LLP Rules, 2009; Form 3 is a multiple of the normal fee by delay.'
+      ? 'LLP: the fee runs on the partners\' total contribution (Annexure A: ₹50 to ₹600 per document); a late filing is a multiple of that normal fee by delay and LLP size.'
       : state.structure === 'opc'
       ? 'OPC: the same Table A slabs apply, and no AGM is required — use the AGM basis in each row if your form is AGM-driven.'
       : state.structure === 'small'

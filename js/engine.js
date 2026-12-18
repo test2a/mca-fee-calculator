@@ -80,6 +80,22 @@ const MCA_ENGINE = (() => {
     return '₹1 crore or more';
   }
 
+  /* LLP Annexure A normal fee — by partners' total contribution (G.S.R. 109(E)) */
+  function llpNormalFee(contribution) {
+    const c = (contribution === null || contribution === undefined || isNaN(contribution)) ? 0 : contribution;
+    const slab = D.LLP_FEE_SLABS.find((s) => c <= s.upTo) || D.LLP_FEE_SLABS[D.LLP_FEE_SLABS.length - 1];
+    return slab.fee;
+  }
+  function llpSlabLabel(contribution) {
+    const c = (contribution === null || contribution === undefined || isNaN(contribution)) ? 0 : contribution;
+    if (c <= 100000) return 'up to ₹1,00,000';
+    if (c <= 500000) return '₹1,00,001 – ₹5,00,000';
+    if (c <= 1000000) return '₹5,00,001 – ₹10,00,000';
+    if (c <= 2500000) return '₹10,00,001 – ₹25,00,000';
+    if (c <= 10000000) return '₹25,00,001 – ₹1,00,00,000';
+    return 'above ₹1,00,00,000';
+  }
+
   /* ------------------------------------------- Table B multiplier ---------- */
   function tableBRow(delayDays) {
     if (delayDays <= 30) return D.TABLE_B[0];
@@ -329,36 +345,32 @@ const MCA_ENGINE = (() => {
 
       /* ------------------------------ Charges — Clause E (ad valorem) ---- */
       case 'charges': {
+        // Annexure Clause E(b)(B) (G.S.R. 340(E), Third Amendment Rules 2019, w.e.f. 01.08.2019):
+        //   up to 30 days  -> 3× (small/OPC) or 6× (others) normal fee; no ad valorem
+        //   more than 30 and up to 90 days -> 3×/6× plus ad valorem 0.025% (small/OPC)
+        //     or 0.05% (others) of the amount secured, capped at ₹1 lakh / ₹5 lakh
+        // Beyond 120 days from creation (90 days after the due date) the Registrar's
+        // window closes — CHG-8 under s.87.
         const n = baseNormalFee(form, capital);
         out.normal = n;
         const secured = Number(row.amount) || 0;
         const small = row.branch && row.branch.charges === 'small';
-        let mult, rate, cap, band;
-        if (delay <= 30) {
-          mult = small ? 3 : 6;
-          rate = small ? 0.00025 : 0.0005;
-          cap = small ? 100000 : 500000;
-          band = 'up to 30 days';
-        } else if (delay <= 90) {
-          mult = small ? 3 : 6;
-          rate = small ? 0.0005 : 0.001;
-          cap = small ? 200000 : 1000000;
-          band = '31 to 90 days';
-        } else {
-          mult = small ? 3 : 6;
-          rate = small ? 0.0005 : 0.001;
-          cap = small ? 200000 : 1000000;
-          band = 'beyond 90 days';
-        }
-        const advalorem = Math.min(secured * rate, cap);
-        out.multipleLabel = `${mult}× + ad valorem`;
+        const mult = small ? 3 : 6;
+        const inAdvaloremBand = delay > 30;
+        const rate = small ? 0.00025 : 0.0005;
+        const cap = small ? 100000 : 500000;
+        const band = delay <= 30 ? 'up to 30 days' : (delay <= 90 ? 'more than 30 and up to 90 days' : 'beyond 90 days');
+        const advalorem = inAdvaloremBand ? Math.min(secured * rate, cap) : 0;
+        out.multipleLabel = inAdvaloremBand ? `${mult}× + ad valorem` : `${mult}×`;
         out.additional = n * mult + advalorem;
         out.detail.push({ k: 'Normal filing fee (Table A)', v: inr(n) });
         out.detail.push({ k: `Additional fee — ${mult}× (${band})`, v: inr(n * mult) });
-        if (secured > 0) {
-          out.detail.push({ k: `Ad valorem — ${(rate * 100).toFixed(3)}% of ${inr(secured)}${secured * rate > cap ? ` (capped at ${inr(cap)})` : ''}`, v: inr(advalorem) });
-        } else {
-          out.detail.push({ k: 'Ad valorem', v: 'Enter the amount secured to compute' });
+        if (inAdvaloremBand) {
+          if (secured > 0) {
+            out.detail.push({ k: `Ad valorem — ${(rate * 100).toFixed(3)}% of ${inr(secured)}${secured * rate > cap ? ` (capped at ${inr(cap)})` : ''}`, v: inr(advalorem) });
+          } else {
+            out.detail.push({ k: 'Ad valorem', v: 'Enter the amount secured to compute' });
+          }
         }
         if (delay > 90) {
           out.blocked = true;
@@ -368,19 +380,22 @@ const MCA_ENGINE = (() => {
       }
 
       case 'inc22A': {
+        // Rule 25A(2): e-Form ACTIVE filed after the deadline is marked ACTIVE Compliant
+        // on payment of a flat ₹10,000 — no additional fee on top.
         out.normal = 10000;
-        const multiplier = tableBRow(delay);
-        out.multipleLabel = `${multiplier.multiple}× (Table B)`;
-        out.additional = 10000 * multiplier.multiple;
-        out.detail.push({ k: 'Normal filing fee (Item 6(7))', v: inr(10000) });
-        out.detail.push({ k: `Additional fee — ${multiplier.multiple}× delayed`, v: inr(out.additional) });
-        warnings.push('Filing INC-22A late attracts a ₹10,000 fee and the Table B additional fee on top.');
+        out.additional = 0;
+        out.multipleLabel = 'Flat ₹10,000';
+        out.detail.push({ k: 'e-Form ACTIVE — fee in the delayed case (Item VIII)', v: inr(10000) });
+        out.detail.push({ k: 'Additional fee', v: 'None — the ₹10,000 is flat' });
+        warnings.push('Rule 25A(2): a company filing e-Form ACTIVE after the deadline is marked ACTIVE Compliant on payment of a flat ₹10,000. Its SH-7, PAS-3, DIR-12, INC-22 and INC-28 filings stay blocked until it does.');
         break;
       }
 
       case 'events139_157': {
-        // Table B sub-item 2: "Upto 15 days (s.139 and s.157) — one time of normal fees"
-        const n = 200;
+        // Table B sub-item 2: "Upto 15 days (s.139 and s.157) — one time of normal fees",
+        // "More than 15 days and up to 30 days (sections 139 and 157) — 2 times". The normal
+        // fee itself is Table A by nominal capital (item 5), as for any other document.
+        const n = baseNormalFee(form, capital);
         out.normal = n;
         let mult, lbl;
         if (delay <= 15) { mult = 1; lbl = '1× (up to 15 days)'; }
@@ -388,7 +403,7 @@ const MCA_ENGINE = (() => {
         else { const r = tableBRow(delay); mult = r.multiple; lbl = `${r.multiple}× (Table B)`; }
         out.multipleLabel = lbl;
         out.additional = n * mult;
-        out.detail.push({ k: 'Normal filing fee (s.139)', v: inr(n) });
+        out.detail.push({ k: 'Normal filing fee (Table A)', v: inr(n) });
         out.detail.push({ k: `Additional fee — ${lbl}`, v: inr(out.additional) });
         break;
       }
@@ -433,6 +448,15 @@ const MCA_ENGINE = (() => {
         break;
       }
 
+      case 'nil': {
+        // No MCA filing fee and no additional fee — the consequence of delay is a penalty
+        out.normal = 0;
+        out.additional = 0;
+        out.detail.push({ k: 'Filing fee', v: 'Nil' });
+        out.detail.push({ k: 'Late fee', v: 'None prescribed' });
+        break;
+      }
+
       case 'msg13': {
         // s.125(6): application to RD to dispense with the EGM; Rs 1,000 per month or part thereof
         const months = Math.max(1, Math.ceil(delay / 30));
@@ -443,29 +467,31 @@ const MCA_ENGINE = (() => {
         break;
       }
 
-      case 'llp': {
-        // LLP day-wise late fee: no cap, no multiplier
-        const perDay = form.llpDaily || 100;
-        out.normal = form.baseFee || 250;
-        out.additional = delay * perDay;
-        out.detail.push({ k: 'Normal filing fee', v: inr(out.normal) });
-        out.detail.push({ k: `${delay} day(s) × ₹${perDay} (LLP late fee)`, v: inr(out.additional) });
-        break;
-      }
-
       case 'llpMultiplier': {
-        // LLP Annexure A (G.S.R. 109(E), 11.02.2022) — event-based forms: the
-        // additional fee is a multiple of the normal fee, by delay and LLP size.
+        // LLP Annexure A (G.S.R. 109(E), 11.02.2022): the normal fee runs on the partners'
+        // total contribution; the additional fee is a multiple of it by delay and LLP size.
+        // Forms 8 and 11: beyond 360 days it is 15×/30× plus ₹10/₹20 for every day beyond 360.
         const n = baseNormalFee(form, capital);
         out.normal = n;
         const size = (row.branch && row.branch.llpSize === 'small') ? 'small' : 'other';
-        const ladder = (D.LLP_MULTIPLIERS && D.LLP_MULTIPLIERS[size]) || [];
-        const stepRow = ladder.find((r) => delay <= r.upTo) || ladder[ladder.length - 1] || { m: 1 };
-        const m = stepRow.m;
-        out.multipleLabel = `${m}× (${size === 'small' ? 'small LLP' : 'other LLP'})`;
-        out.additional = n * m;
-        out.detail.push({ k: 'Normal filing fee (LLP Annexure A)', v: inr(n) });
-        out.detail.push({ k: `Additional fee — ${m}× (${size === 'small' ? 'small' : 'other'} LLP, ${delay} day(s) late)`, v: inr(out.additional) });
+        const sizeName = size === 'small' ? 'small LLP' : 'other LLP';
+        out.detail.push({ k: 'Normal filing fee (Annexure A — contribution slab)', v: inr(n) });
+        if (delay > 360 && form.llpBeyondDaily) {
+          const baseMult = size === 'small' ? 15 : 30;
+          const perDay = size === 'small' ? 10 : 20;   // ₹10/day small LLP, ₹20/day other LLP
+          const daysBeyond = delay - 360;
+          out.multipleLabel = `${baseMult}× + ₹${perDay}/day beyond 360`;
+          out.additional = n * baseMult + perDay * daysBeyond;
+          out.detail.push({ k: `Additional fee — ${baseMult}× (${sizeName}, beyond 360 days)`, v: inr(n * baseMult) });
+          out.detail.push({ k: `${daysBeyond} day(s) beyond 360 × ₹${perDay}`, v: inr(perDay * daysBeyond) });
+        } else {
+          const ladder = (D.LLP_MULTIPLIERS && D.LLP_MULTIPLIERS[size]) || [];
+          const stepRow = ladder.find((r) => delay <= r.upTo) || ladder[ladder.length - 1] || { m: 1 };
+          const m = stepRow.m;
+          out.multipleLabel = `${m}× (${sizeName})`;
+          out.additional = n * m;
+          out.detail.push({ k: `Additional fee — ${m}× (${sizeName}, ${delay} day(s) late)`, v: inr(out.additional) });
+        }
         break;
       }
 
@@ -503,11 +529,10 @@ const MCA_ENGINE = (() => {
 
   function baseNormalFee(form, capital) {
     if (form.cat === 'fixed') return form.fee || 0;
-    if (form.cat === 'nocost') return 0;
+    if (form.cat === 'nocost' || form.cat === 'nil') return 0;
     if (form.cat === 'inc22A') return 10000;
-    if (form.cat === 'events139_157' || form.cat === 'agmDelay') return form.baseFee || (form.cat === 'events139_157' ? 200 : 5000);
-    if (form.cat === 'llp') return form.baseFee || 250;
-    if (form.cat === 'llpMultiplier') return form.baseFee || 50;
+    if (form.cat === 'agmDelay') return form.baseFee || 5000;
+    if (form.cat === 'llpMultiplier' || form.cat === 'llp') return llpNormalFee(capital);
     if (form.cat === 'msg13') return 1000;
     if (form.cat === 'dir3kyc') return 0;
     return normalFee(capital);
@@ -580,7 +605,7 @@ const MCA_ENGINE = (() => {
 
   return {
     mk, daysBetween, addDays, addMonthsToEnd, fmtDate, toISO, parseISO,
-    inr, inrCompact, normalFee, normalFeeSlabLabel, tableBRow,
+    inr, inrCompact, normalFee, normalFeeSlabLabel, llpNormalFee, llpSlabLabel, tableBRow,
     resolveDue, computeForm, computeAll, totals, waiverFor,
     advanceTaxDates, agmWindow,
   };

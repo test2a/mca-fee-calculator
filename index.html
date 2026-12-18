@@ -85,7 +85,7 @@
 
             <div class="field-row">
               <label class="field" id="capital-field" for="capital">
-                <span class="label">Nominal (authorised) share capital</span>
+                <span class="label" id="capital-label">Nominal (authorised) share capital</span>
                 <div class="input-prefix">
                   <span aria-hidden="true">₹</span>
                   <input id="capital" type="text" inputmode="numeric" autocomplete="off" value="10,00,000" aria-describedby="capital-hint">
@@ -315,13 +315,13 @@
             <table class="reftable">
               <thead><tr><th scope="col">Delay after the 30-day due date</th><th scope="col">Small / OPC</th><th scope="col">Other companies</th></tr></thead>
               <tbody>
-                <tr><td>Up to 30 days</td><td>3× normal fee + 0.025% (cap ₹1 lakh)</td><td>6× normal fee + 0.05% (cap ₹5 lakh)</td></tr>
-                <tr><td>31 to 90 days</td><td>3× normal fee + 0.05% (cap ₹2 lakh)</td><td>6× normal fee + 0.10% (cap ₹10 lakh)</td></tr>
+                <tr><td>Up to 30 days</td><td>3× normal fee</td><td>6× normal fee</td></tr>
+                <tr><td>More than 30 and up to 90 days</td><td>3× normal fee + 0.025% of the amount secured (cap ₹1 lakh)</td><td>6× normal fee + 0.05% of the amount secured (cap ₹5 lakh)</td></tr>
                 <tr><td>Beyond 90 days</td><td colspan="2">Direct ROC registration is barred after 120 days from creation — apply to the Regional Director in Form CHG-8 under s.87.</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="fine">The percentage is charged on the amount secured by the charge, which you enter on the CHG-1 / CHG-9 row.</p>
+          <p class="fine">Up to 30 days late there is no ad valorem charge — only the multiple. The percentage is charged on the amount secured by the charge, which you enter on the CHG-1 / CHG-9 row.</p>
         </article>
       </div>
 
@@ -349,9 +349,11 @@
               <thead><tr><th scope="col">Form</th><th scope="col">Fee</th></tr></thead>
               <tbody>
                 <tr><td>DIR-3 KYC Web</td><td>Nil within the triennial window · ₹5,000 after it or for DIN reactivation · ₹500 for an event-based re-filing</td></tr>
-                <tr><td>INC-22A (ACTIVE)</td><td>₹10,000 flat, plus the Table B additional fee on delay</td></tr>
-                <tr><td>STK-2</td><td>₹5,000 flat application fee</td></tr>
-                <tr><td>LLP Form 8 / Form 11</td><td>₹100 / ₹200 per day of delay, with no cap</td></tr>
+                <tr><td>INC-22A (ACTIVE)</td><td>₹10,000 flat in the delayed case — no additional fee on top (Rule 25A(2))</td></tr>
+                <tr><td>STK-2</td><td>₹10,000 flat application fee (since 10 May 2019)</td></tr>
+                <tr><td>LLP Form 8 / Form 11</td><td>Annexure A multiplier of the contribution-slab normal fee: 1× to 15× (small) / 30× (other) up to 360 days, then 15×/30× plus ₹10/₹20 a day beyond 360 — no cap</td></tr>
+                <tr><td>LLP Form 3 (other LLP forms)</td><td>Annexure A multiplier: 1× to 25× (small) / 50× (other) of the contribution-slab normal fee</td></tr>
+                <tr><td>MSME-1</td><td>No filing fee and no late fee — s.405(4) penalty only</td></tr>
                 <tr><td>GNL-1 — AGM extension</td><td>₹5,000 plus the Table B additional fee if applied late</td></tr>
                 <tr><td>MSG-13</td><td>₹1,000 per month or part thereof</td></tr>
                 <tr><td>AOC-5, GNL-4, IEPF-5</td><td>No MCA filing fee</td></tr>
@@ -396,6 +398,7 @@
                 <tr><td>Annual return late (MGT-7 / MGT-7A)</td><td>s.92(5)</td><td>₹10,000 + ₹100/day, max ₹2 lakh</td><td>₹10,000 + ₹100/day, max ₹50,000 each</td></tr>
                 <tr><td>Financial statements late (AOC-4 family)</td><td>s.137(3)</td><td>₹10,000 + ₹100/day, max ₹2 lakh</td><td>MD / CFO or responsible directors — same, max ₹50,000 each</td></tr>
                 <tr><td>Commencement declaration late (INC-20A)</td><td>s.10A(2)</td><td>₹50,000 flat</td><td>₹1,000/day, max ₹1 lakh each</td></tr>
+                <tr><td>MSME-1 not filed</td><td>s.405(4)</td><td>₹20,000 + ₹1,000/day, max ₹3 lakh</td><td>₹20,000 + ₹1,000/day, max ₹3 lakh each</td></tr>
               </tbody>
             </table>
           </div>

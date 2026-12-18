@@ -37,6 +37,16 @@ const DATA = (() => {
     { upTo: Infinity, fee: 600 },        // ₹1 crore and above
   ];
 
+  /* LLP Annexure A (G.S.R. 109(E), 11.02.2022) — normal filing fee by total contribution */
+  const LLP_FEE_SLABS = [
+    { upTo: 100000, fee: 50 },
+    { upTo: 500000, fee: 100 },
+    { upTo: 1000000, fee: 150 },
+    { upTo: 2500000, fee: 200 },
+    { upTo: 10000000, fee: 400 },
+    { upTo: Infinity, fee: 600 },
+  ];
+
   /* ---------------------------------------------------------------------------
      2. Table B — additional fee on delay (Rule 12, Annexure, Item B)
         Rows 1 and 2 are the s.139 / s.157 special rows (see engine.js).
@@ -58,27 +68,29 @@ const DATA = (() => {
      3. Fee-lookup categories
         ordinary     — Table A normal fee, Table B additional fee
         inc22A       — ₹10,000 fixed fee, Table B additional fee
-        events139_157— ₹200 normal fee (sub-item 2 of Table B): up to 15 days one
-                       time; more than 15 days up to 30 days two times
+        events139_157— Table A normal fee; Table B sub-item 2: up to 15 days one
+                       time; more than 15 days up to 30 days two times; beyond, Table B
         agmDelay     — ₹5,000 normal fee, Table B additional fee
         dir3kyc      — Item VII: nil / ₹5,000 / ₹500
         fixed        — flat fee for the form (fee field)
         msg13        — Section 125(6): ₹1,000 per month or part thereof
-        llp          — LLP day-wise late fee slab
+        llpMultiplier— LLP Annexure A (G.S.R. 109(E), 11.02.2022): contribution-slab
+                       normal fee × ladder by delay and LLP size
+        nil          — no MCA fee and no late fee (penalty only)
         nocost       — no MCA fee
      --------------------------------------------------------------------------- */
   const CATEGORIES = {
     ordinary: 'Table A normal fee + Table B additional fee',
     daily: 'Table A normal fee + ₹100 per day of delay (Annexure, Clause D)',
-    charges: 'Table A normal fee + 3×/6× additional fee and ad valorem (Clause E)',
-    inc22A: '₹10,000 + Table B additional fee',
-    events139_157: '₹200 + 1× (to 15 days), 2× (16–30 days), 5× (beyond)',
+    charges: 'Table A normal fee + 3×/6× additional fee; ad valorem only beyond 30 days (Clause E)',
+    inc22A: '₹10,000 flat in the delayed case',
+    events139_157: 'Table A normal fee + 1× (to 15 days), 2× (16–30 days), then Table B 4×/6×/10×/12×',
     agmDelay: '₹5,000 + Table B additional fee',
     dir3kyc: 'Item VII — nil / ₹5,000 / ₹500',
     fixed: 'Flat statutory fee',
     msg13: '₹1,000 per month of delay',
-    llp: '₹100/day (Form 8), ₹200/day (Form 11)',
-    llpMultiplier: 'LLP Annexure A — normal fee × 1 to 50, by delay and LLP size',
+    llpMultiplier: 'LLP Annexure A — contribution-slab normal fee × 1 to 50, by delay and LLP size',
+    nil: 'Nil MCA fee — penalty exposure only',
     nocost: 'No MCA filing fee',
   };
 
@@ -246,12 +258,14 @@ const DATA = (() => {
     {
       id: 'msme1', group: 'Other annual', name: 'MSME-1',
       title: 'Half-yearly return of outstanding MSME dues (S.O. 368(E), 2019)',
-      cat: 'ordinary', normalFeeItem: '5',
+      cat: 'nil',
       // Paragraph 3 of the Specified Companies Order, 2019 fixes the dates by calendar:
       // "by 31st October for the period from April to September and by 30th April for the period
-      // from October to March". They are fixed dates, not a 30-day window.
+      // from October to March". They are fixed dates, not a 30-day window. No MCA fee and no
+      // late fee — the consequence of delay is the s.405(4) penalty.
       due: { base: 'fy', rule: 'halfyear' },
       rule: 'Order dated 22.01.2019, para 3 — 31 October (Apr–Sep) and 30 April (Oct–Mar)',
+      note: 'No MCA filing fee and no late fee — delay carries the s.405(4) penalty only.',
       halfyearBases: true,
       halfYearDue: { mar: { month: 4, day: 30 }, sep: { month: 10, day: 31 } },
       defaults: { qty: 1 },
@@ -343,8 +357,8 @@ const DATA = (() => {
       title: 'Active company tagging identities and verification',
       cat: 'inc22A',
       due: { fixed: { month: 6, day: 30, fy: 'calendar' } },
-      rule: 'Rule 25A of the Companies (Incorporation) Rules, 2014 — 30 June each year',
-      note: '₹10,000 against the form name, and the company can be removed from the register of active companies.',
+      rule: 'Rule 25A of the Companies (Incorporation) Rules, 2014 — e-Form ACTIVE',
+      note: 'Rule 25A(2): a company filing e-Form ACTIVE after the deadline is marked ACTIVE Compliant on payment of ₹10,000 — flat, with no additional fee on top. Its other filings (SH-7, PAS-3, DIR-12, INC-22, INC-28) stay blocked until it does.',
       defaults: { qty: 1 },
     },
     {
@@ -529,9 +543,10 @@ const DATA = (() => {
     {
       id: 'stk2', group: 'Closure', name: 'STK-2',
       title: 'Application for removal of the company name (s.248)',
-      cat: 'fixed', fee: 5000,
+      cat: 'fixed', fee: 10000,
       due: { base: 'manual', rule: 'none' },
-      rule: 'Rule 3 of the Removal of Names Rules, 2016 — ₹5,000 application fee',
+      rule: 'Rule 4(1), Removal of Names Rules, 2016 (G.S.R. 298(E), 17.04.2023, w.e.f. 01.05.2023) — ₹10,000 application fee to C-PACE',
+      note: '₹5,000 until 09.05.2019; ₹10,000 since 10.05.2019 (G.S.R. 350(E)) and retained by the 2023 C-PACE amendment.',
       defaults: { qty: 1 },
     },
     {
@@ -729,33 +744,53 @@ const DATA = (() => {
     },
 
     /* ---------------------------- LLP ------------------------------- */
+    /* Annexure A, LLP Rules 2009 (G.S.R. 109(E), 11.02.2022, w.e.f. 01.04.2022):
+       normal fee runs on the partners' total contribution; the additional fee is a
+       multiple of that normal fee by delay and LLP size (small / other). For Forms 8
+       and 11 the beyond-360-day band is 15×/30× plus ₹10/₹20 for every day beyond 360. */
     {
       id: 'llp8', group: 'LLP', name: 'LLP Form 8',
       title: 'Statement of accounts and solvency (Rule 24)',
-      cat: 'llp', llpDaily: 100, baseFee: 250,
+      cat: 'llpMultiplier', llpBeyondDaily: true,
       due: { fixed: { month: 10, day: 30, fy: 'following' } },
       rule: 'Rule 24(1) — 30 October following the end of the FY',
-      note: 'LLP late fee is ₹100 per day of delay (₹200 per day for Form 11) with no cap.',
+      note: 'Annexure A (G.S.R. 109(E)): normal fee by contribution slab; additional fee is a multiple of it — small LLP 1× to 15×, other LLP 1× to 30× up to 360 days, then 15×/30× plus ₹10/₹20 for every day beyond 360.',
       detailStyle: 'llp',
-      defaults: { qty: 1 },
+      branches: [
+        {
+          id: 'llpSize', label: 'LLP category (Annexure A)', options: [
+            { id: 'other', label: 'Other LLP — 1× to 30× + ₹20/day beyond 360' },
+            { id: 'small', label: 'Small LLP — 1× to 15× + ₹10/day beyond 360 (contribution ≤ ₹25 lakh, turnover ≤ ₹40 lakh)' },
+          ],
+        },
+      ],
+      defaults: { qty: 1, branch: { llpSize: 'other' } },
     },
     {
       id: 'llp11', group: 'LLP', name: 'LLP Form 11',
       title: 'Annual return of an LLP (Rule 25)',
-      cat: 'llp', llpDaily: 200, baseFee: 50,
+      cat: 'llpMultiplier', llpBeyondDaily: true,
       due: { fixed: { month: 5, day: 30, fy: 'following' } },
       rule: 'Rule 25(1) — 30 May following the end of the FY',
-      note: '₹200 per day of delay with no cap; Form 11 carries the standard ₹50 LLP fee.',
+      note: 'Annexure A (G.S.R. 109(E)): normal fee by contribution slab; additional fee is a multiple of it — small LLP 1× to 15×, other LLP 1× to 30× up to 360 days, then 15×/30× plus ₹10/₹20 for every day beyond 360.',
       detailStyle: 'llp',
-      defaults: { qty: 1 },
+      branches: [
+        {
+          id: 'llpSize', label: 'LLP category (Annexure A)', options: [
+            { id: 'other', label: 'Other LLP — 1× to 30× + ₹20/day beyond 360' },
+            { id: 'small', label: 'Small LLP — 1× to 15× + ₹10/day beyond 360 (contribution ≤ ₹25 lakh, turnover ≤ ₹40 lakh)' },
+          ],
+        },
+      ],
+      defaults: { qty: 1, branch: { llpSize: 'other' } },
     },
     {
       id: 'llp3', group: 'LLP', name: 'LLP Form 3',
       title: 'LLP agreement / changes thereto (Rule 21)',
-      cat: 'llpMultiplier', normalFeeItem: 'llp', baseFee: 50,
+      cat: 'llpMultiplier', normalFeeItem: 'llp',
       due: { base: 'event', rule: 'section', add: { days: 30 } },
       rule: 'Rule 21 — within 30 days of incorporation / change',
-      note: 'Annexure A, LLP Rules 2009 (G.S.R. 109(E), 11.02.2022): additional fee is a multiple of the normal fee — small LLP 1× to 25×, other LLP 1× to 50× by delay. The flat per-day fee applies only to Forms 8 and 11.',
+      note: 'Annexure A, LLP Rules 2009 (G.S.R. 109(E), 11.02.2022): normal fee by contribution slab; additional fee is a multiple of the normal fee — small LLP 1× to 25×, other LLP 1× to 50× (beyond 360 days: flat 25×/50×).',
       branches: [
         {
           id: 'llpSize', label: 'LLP category (Annexure A)', options: [
@@ -912,6 +947,7 @@ const DATA = (() => {
     aoc4: 'Late filing also carries a civil penalty under s.137(3): ₹10,000 plus ₹100 a day of continuing default — max ₹2 lakh on the company, and the same on the MD/CFO or the directors made responsible (max ₹50,000 each). The ROC imposes it through adjudication under s.454, outside this challan, and a fee waiver covers the additional fee only — not this penalty. Three consecutive years of non-filing also disqualifies directors under s.164(2).',
     mgt7: 'Late filing also carries a civil penalty under s.92(5): ₹10,000 plus ₹100 a day of continuing default — max ₹2 lakh on the company, and the same on every officer in default (max ₹50,000 each). The ROC imposes it through adjudication under s.454, outside this challan, and a fee waiver covers the additional fee only — not this penalty. Three consecutive years of non-filing also disqualifies directors under s.164(2).',
     inc20a: 'Filing outside the 180-day window also carries a civil penalty under s.10A(2): ₹50,000 on the company and ₹1,000 a day on every officer in default (max ₹1 lakh each), imposed through adjudication under s.454 — outside this challan. Until filed, the company cannot lawfully commence business or borrow.',
+    msme1: 'No fee or late fee applies to MSME-1 — the consequence of missing the date is a civil penalty under s.405(4): ₹20,000 plus ₹1,000 a day of continuing default, capped at ₹3 lakh, on the company and on every officer in default, imposed through adjudication under s.454.',
   };
   ADJ_PENALTY.aoc4xbrl = ADJ_PENALTY.aoc4;
   ADJ_PENALTY.aoc4cfs = ADJ_PENALTY.aoc4;
@@ -960,15 +996,15 @@ const DATA = (() => {
     higher: ['2× → 3×', '4× → 6×', '6× → 9×', '10× → 15×', '12× → 18×'],
     daily: 'Forms under s.92 and s.137 (AOC-4 family, MGT-7, MGT-7A) do not use Table B. Annexure Clause D charges a flat ₹100 per day of delay, with no ceiling.',
     charges: 'Charges created or modified on or after 02.11.2018 fall under Annexure Clause E: 3× (small company / OPC) or 6× (others) up to 30 days, and 3×/6× plus ad valorem from 31 to 90 days. Beyond 120 days only CHG-8 condonation lies.',
-    inc22A: 'Item 8: INC-22A carries a flat ₹10,000 fee, and Table B additional fee on delay.',
-    stk2: 'Item VI: STK-2 carries a flat ₹5,000 application fee under s.248(2).',
-    llp: 'LLP late fee is levied per day of delay — ₹100 for Form 8, ₹200 for Form 11 — with no ceiling.',
+    inc22A: 'Rule 25A(2): INC-22A carries a flat ₹10,000 fee in the delayed case — no additional fee on top.',
+    stk2: 'Rule 4(1), Removal of Names Rules 2016: STK-2 carries a flat ₹10,000 application fee (since 10.05.2019).',
+    llp: 'LLP late fee follows Annexure A (G.S.R. 109(E)): a multiple of the contribution-slab normal fee by delay and LLP size. Forms 8/11 beyond 360 days: 15×/30× plus ₹10/₹20 a day; other LLP forms: flat 25×/50×.',
     dir3kyc: 'Item VII (as substituted in 2026): nil within the triennial window, ₹5,000 after it or for DIN reactivation, ₹500 for an event-based re-filing.',
     waiver: 'A waiver circular does not move the due date. Filing inside the window: no additional fee. Filing after it: the additional fee is counted from the original statutory due date.',
   };
 
   return {
-    NORMAL_FEE_SLABS, TABLE_B, CATEGORIES, BASES, BRANCHES, FORMS, ADVANCE_TAX, NOTES,
+    NORMAL_FEE_SLABS, LLP_FEE_SLABS, TABLE_B, CATEGORIES, BASES, BRANCHES, FORMS, ADVANCE_TAX, NOTES,
     FLAT_PER_DAY, WAIVERS, ADJ_PENALTY, COMPLIANCE, LLP_MULTIPLIERS,
     fyOf, fyLabel,
   };
