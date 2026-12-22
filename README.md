@@ -1,6 +1,6 @@
 # MCA Fee & Penalty Calculator
 
-A single-page, dependency-free ROC/MCA fee calculator built from the **Companies (Registration Offices and Fees) Rules, 2014**, the **Companies Act, 2013** and the MCA's 2026 fee-waiver circulars. It computes the normal filing fee, the additional fee on delay, the DIN KYC item fee and the LLP day-wise late fee for any combination of forms, dates and capital — in the browser, with no build step and no server.
+A single-page, dependency-free ROC/MCA fee calculator built from the **Companies (Registration Offices and Fees) Rules, 2014**, the **Companies Act, 2013**, the **LLP Rules, 2009** and the MCA's 2026 fee-waiver circulars. It computes the normal filing fee, the additional fee on delay, the DIN KYC item fee and the LLP Annexure A fees for any combination of forms, dates and capital — in the browser, with no build step and no server.
 
 ## Run it
 
