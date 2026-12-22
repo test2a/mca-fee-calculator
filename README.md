@@ -87,3 +87,7 @@ A 64-case calculation suite plus a 58-case cross-verification suite run against 
 - LLP deadlines (Form 8, Form 11) run on the Financial Year under review. The small/other LLP category is a branch you choose; the small-LLP test (contribution ≤ ₹25 lakh and turnover ≤ ₹40 lakh) is not derived from the inputs. The normal fee uses the contribution entered in the capital field.
 - The CCFS-2026 scheme closed on 15 September 2026 and is not applied.
 - CSR-2 due dates for FY 2020-21 to 2023-24 were separately notified and are not modelled; from FY 2024-25 it is a linked addendum to AOC-4.
+
+## License
+
+The project is released under the **GNU Affero General Public License v3.0** — see [LICENSE](LICENSE).
